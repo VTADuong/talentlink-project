@@ -96,7 +96,39 @@ public class AvatarService {
             return Optional.of("File có phần mở rộng .jpg/.jpeg nhưng Content-Type không phải image/jpeg");
         }
 
+        // Rà soát bảo mật (T4E7AB8): kiểm tra chữ ký nhị phân (magic bytes) chống giả mạo file độc hại (.php/.html đổi đuôi .png/.jpg)
+        if (!matchesImageMagicBytes(file, extension)) {
+            return Optional.of("Nội dung file không khớp với định dạng ảnh " + extension.toUpperCase(Locale.ROOT)
+                    + " hợp lệ (nghi ngờ file giả mạo hoặc bị hỏng)!");
+        }
+
         return Optional.empty();
+    }
+
+    private boolean matchesImageMagicBytes(MultipartFile file, String extension) {
+        try (InputStream is = file.getInputStream()) {
+            byte[] header = is.readNBytes(8);
+            if ("png".equals(extension)) {
+                return header.length >= 8
+                        && (header[0] & 0xFF) == 0x89
+                        && header[1] == 0x50
+                        && header[2] == 0x4E
+                        && header[3] == 0x47
+                        && header[4] == 0x0D
+                        && header[5] == 0x0A
+                        && header[6] == 0x1A
+                        && header[7] == 0x0A;
+            }
+            if ("jpg".equals(extension) || "jpeg".equals(extension)) {
+                return header.length >= 3
+                        && (header[0] & 0xFF) == 0xFF
+                        && (header[1] & 0xFF) == 0xD8
+                        && (header[2] & 0xFF) == 0xFF;
+            }
+            return false;
+        } catch (IOException ex) {
+            return false;
+        }
     }
 
     /**

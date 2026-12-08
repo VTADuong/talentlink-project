@@ -121,7 +121,47 @@ public class CertificateService {
             return Optional.of("File có đuôi .jpg/.jpeg nhưng Content-Type không phải image/jpeg");
         }
 
+        // Rà soát bảo mật (T4E7AB8): kiểm tra magic bytes chống tải lên file thực thi / script giả mạo (.pdf/.png/.jpg)
+        if (!matchesAllowedMagicBytes(file, extension)) {
+            return Optional.of("Nội dung file không khớp với chữ ký định dạng " + extension.toUpperCase(Locale.ROOT)
+                    + " hợp lệ (từ chối file giả mạo hoặc không an toàn)!");
+        }
+
         return Optional.empty();
+    }
+
+    private boolean matchesAllowedMagicBytes(MultipartFile file, String extension) {
+        try (InputStream is = file.getInputStream()) {
+            byte[] header = is.readNBytes(8);
+            if ("pdf".equals(extension)) {
+                return header.length >= 5
+                        && header[0] == '%'
+                        && header[1] == 'P'
+                        && header[2] == 'D'
+                        && header[3] == 'F'
+                        && header[4] == '-';
+            }
+            if ("png".equals(extension)) {
+                return header.length >= 8
+                        && (header[0] & 0xFF) == 0x89
+                        && header[1] == 0x50
+                        && header[2] == 0x4E
+                        && header[3] == 0x47
+                        && header[4] == 0x0D
+                        && header[5] == 0x0A
+                        && header[6] == 0x1A
+                        && header[7] == 0x0A;
+            }
+            if ("jpg".equals(extension) || "jpeg".equals(extension)) {
+                return header.length >= 3
+                        && (header[0] & 0xFF) == 0xFF
+                        && (header[1] & 0xFF) == 0xD8
+                        && (header[2] & 0xFF) == 0xFF;
+            }
+            return false;
+        } catch (IOException ex) {
+            return false;
+        }
     }
 
     /**
