@@ -2,13 +2,19 @@ package com.talentlink.talentlink.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * JPA Entity ánh xạ bảng profiles (Hồ sơ năng lực sinh viên).
@@ -69,6 +75,23 @@ public class Profile {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    // Quan hệ JPA read-only (insertable=false, updatable=false) phục vụ truy vấn gộp JOIN FETCH / @EntityGraph không N+1 (Task T4E7AAC)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", insertable = false, updatable = false)
+    private User user;
+
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<Education> educations = new LinkedHashSet<>();
+
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<ProfileSkill> profileSkills = new LinkedHashSet<>();
+
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<Project> projects = new LinkedHashSet<>();
+
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<Certificate> certificates = new LinkedHashSet<>();
 
     public Profile() {
     }
@@ -207,5 +230,45 @@ public class Profile {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
+
+    public Set<Education> getEducations() {
+        return educations;
+    }
+
+    public void setEducations(Set<Education> educations) {
+        this.educations = educations;
+    }
+
+    public Set<ProfileSkill> getProfileSkills() {
+        return profileSkills;
+    }
+
+    public void setProfileSkills(Set<ProfileSkill> profileSkills) {
+        this.profileSkills = profileSkills;
+    }
+
+    public Set<Project> getProjects() {
+        return projects;
+    }
+
+    public void setProjects(Set<Project> projects) {
+        this.projects = projects;
+    }
+
+    public Set<Certificate> getCertificates() {
+        return certificates;
+    }
+
+    public void setCertificates(Set<Certificate> certificates) {
+        this.certificates = certificates;
     }
 }

@@ -26,6 +26,11 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" th:href="@{/me/profile/preview}">
+                        <i class="bi bi-eye-fill me-1"></i>Xem trước hồ sơ
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" th:href="@{/change-password}">Đổi mật khẩu</a>
                 </li>
             </ul>
@@ -112,6 +117,12 @@
                                   th:if="${myProfile != null and myProfile.openToWork and myProfile.visibility != 'PRIVATE'}">
                                 <i class="bi bi-globe me-1"></i>Chế độ: Công khai
                             </span>
+                        </div>
+
+                        <div class="mt-3">
+                            <a th:href="@{/me/profile/preview}" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
+                                <i class="bi bi-eye-fill me-1"></i>Xem trước hồ sơ (như Đối tác thấy)
+                            </a>
                         </div>
 
                         <!-- Form Tải / Thay Ảnh đại diện (JPG/PNG tối đa 2MB, xem trước JS thuần) -->

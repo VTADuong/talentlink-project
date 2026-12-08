@@ -4,6 +4,7 @@ import com.talentlink.talentlink.dto.AddProfileSkillDto;
 import com.talentlink.talentlink.dto.CertificateDto;
 import com.talentlink.talentlink.dto.EducationDto;
 import com.talentlink.talentlink.dto.MyProfileUpdateDto;
+import com.talentlink.talentlink.dto.ProfilePreviewDto;
 import com.talentlink.talentlink.dto.ProjectDto;
 import com.talentlink.talentlink.entity.Certificate;
 import com.talentlink.talentlink.entity.Profile;
@@ -15,6 +16,7 @@ import com.talentlink.talentlink.service.CertificateService;
 import com.talentlink.talentlink.service.EducationService;
 import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
+import com.talentlink.talentlink.service.ProfilePreviewService;
 import com.talentlink.talentlink.service.ProjectService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -49,6 +51,7 @@ public class MyProfileController {
     private final ProjectService projectService;
     private final CertificateService certificateService;
     private final AvatarService avatarService;
+    private final ProfilePreviewService profilePreviewService;
 
     public MyProfileController(
             MyProfileService myProfileService,
@@ -56,13 +59,15 @@ public class MyProfileController {
             MySkillService mySkillService,
             ProjectService projectService,
             CertificateService certificateService,
-            AvatarService avatarService) {
+            AvatarService avatarService,
+            ProfilePreviewService profilePreviewService) {
         this.myProfileService = myProfileService;
         this.educationService = educationService;
         this.mySkillService = mySkillService;
         this.projectService = projectService;
         this.certificateService = certificateService;
         this.avatarService = avatarService;
+        this.profilePreviewService = profilePreviewService;
     }
 
     @GetMapping("/profile")
@@ -71,6 +76,20 @@ public class MyProfileController {
         populateProfileData(currentEmail, model);
         ensureDefaultFormDtos(currentEmail, model);
         return "me/profile";
+    }
+
+    /**
+     * Trang xem trước hồ sơ đầy đủ đúng như Đối tác tuyển dụng sẽ thấy (Task T4E7AAC):
+     * - Hiển thị đầy đủ: Thông tin cơ bản, Học vấn, Kỹ năng theo nhóm, Dự án cá nhân, Chứng chỉ.
+     * - Ẩn tuyệt đối Email và Số điện thoại.
+     * - Dùng truy vấn gộp (LEFT JOIN FETCH + @EntityGraph), không xảy ra N+1.
+     */
+    @GetMapping("/profile/preview")
+    public String previewProfileAsPartner(Authentication authentication, Model model) {
+        String currentEmail = authentication.getName();
+        ProfilePreviewDto preview = profilePreviewService.getMyProfilePreview(currentEmail);
+        model.addAttribute("preview", preview);
+        return "me/profile-preview";
     }
 
     @PostMapping("/profile")
