@@ -27,6 +27,7 @@ import com.talentlink.talentlink.config.CustomAuthenticationFailureHandler;
 import com.talentlink.talentlink.config.RoleBasedAuthenticationSuccessHandler;
 import com.talentlink.talentlink.config.SecurityConfig;
 import com.talentlink.talentlink.dto.AddProfileSkillDto;
+import com.talentlink.talentlink.dto.AdminDashboardStatsDto;
 import com.talentlink.talentlink.dto.CertificateDto;
 import com.talentlink.talentlink.dto.EducationDto;
 import com.talentlink.talentlink.dto.InterviewWorkflowViewDto;
@@ -56,6 +57,7 @@ import com.talentlink.talentlink.repository.ProfileRepository;
 import com.talentlink.talentlink.repository.ProfileSkillRepository;
 import com.talentlink.talentlink.repository.SkillRepository;
 import com.talentlink.talentlink.repository.UserRepository;
+import com.talentlink.talentlink.service.AdminDashboardService;
 import com.talentlink.talentlink.service.AdminReviewService;
 import com.talentlink.talentlink.service.AvatarService;
 import com.talentlink.talentlink.service.CertificateService;
@@ -180,6 +182,9 @@ class Sprint1ControllerMockMvcTest {
         private AdminReviewService adminReviewService;
 
         @MockitoBean
+        private AdminDashboardService adminDashboardService;
+
+        @MockitoBean
         private PartnerCompanyService partnerCompanyService;
 
         @MockitoBean
@@ -254,6 +259,7 @@ class Sprint1ControllerMockMvcTest {
                 when(interviewWorkflowService.countForStudentByStatus(anyString(), any())).thenReturn(0L);
                 when(notificationService.countUnreadByEmail(anyString())).thenReturn(0L);
                 when(notificationService.countAllByEmail(anyString())).thenReturn(0L);
+                when(adminDashboardService.getDashboardStats()).thenReturn(AdminDashboardStatsDto.empty());
                 when(profileCompletenessService.calculate(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
                                 .thenReturn(new ProfileCompletenessDto(
                                                 40,
@@ -890,58 +896,92 @@ class Sprint1ControllerMockMvcTest {
                                 .andExpect(forwardedUrl("/error/403"));
         }
 
+        @Test
+        @DisplayName("40. Chuông thông báo Header & Trang danh sách thông báo (/notifications): Hiển thị số chưa đọc và chặn khách chưa đăng nhập (T4E7AB6)")
+        void notificationsList_DisplaysUnreadCountOnBellAndRequiresLogin() throws Exception {
+                Notification n = new Notification();
+                n.setId(15L);
+                n.setUserId(1L);
+                n.setType("PROFILE_APPROVED");
+                n.setTitle("Hồ sơ của bạn đã được duyệt Công khai");
+                n.setMessage("Quản trị viên đã phê duyệt hồ sơ của bạn.");
+                n.setTargetUrl("/me/profile");
+                n.setRead(false);
+                n.setCreatedAt(LocalDateTime.of(2026, 12, 8, 18, 55));
+
+                when(notificationService.countUnreadByEmail("student01@talentlink.demo")).thenReturn(3L);
+                when(notificationService.countAllByEmail("student01@talentlink.demo")).thenReturn(3L);
+                when(notificationService.listNotifications("student01@talentlink.demo", false, 0, 10))
+                                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(n)));
+
+                // Trang danh sách thông báo hiển thị số chưa đọc trên chuông Header và nội dung
+                // thông báo
+                mockMvc.perform(get("/notifications")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("notifications/list"))
+                                .andExpect(model().attribute("unreadNotificationCount", 3L))
+                                .andExpect(content().string(containsString("Hồ sơ của bạn đã được duyệt Công khai")))
+                                .andExpect(content().string(containsString("bi-bell-fill")))
+                                .andExpect(content().string(containsString("Đọc tất cả")));
+
+                // Chưa đăng nhập truy cập /notifications -> chuyển hướng /login
+                mockMvc.perform(get("/notifications"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/login"));
+        }
+
+        @Test
+        @DisplayName("41. Mở thông báo (/notifications/{id}/open) đánh dấu đã đọc + chuyển đúng trang & Nút Đọc tất cả (T4E7AB6)")
+        void notificationsActions_OpenMarksReadAndRedirects_MarkAllReadWorks() throws Exception {
+                when(notificationService.openAndMarkAsRead("student01@talentlink.demo", 15L))
+                                .thenReturn("/me/profile");
+                when(notificationService.markAllAsRead("student01@talentlink.demo")).thenReturn(3);
+
+                mockMvc.perform(get("/notifications/15/open")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/me/profile"));
+                verify(notificationService).openAndMarkAsRead("student01@talentlink.demo", 15L);
+
+                mockMvc.perform(post("/notifications/read-all")
+                                .with(user("student01@talentlink.demo").roles("STUDENT"))
+                                .with(csrf()))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/notifications"));
+                verify(notificationService).markAllAsRead("student01@talentlink.demo");
+        }
+
     @Test
-    @DisplayName("40. Chuông thông báo Header & Trang danh sách thông báo (/notifications): Hiển thị số chưa đọc và chặn khách chưa đăng nhập (T4E7AB6)")
-    void notificationsList_DisplaysUnreadCountOnBellAndRequiresLogin() throws Exception {
-        Notification n = new Notification();
-        n.setId(15L);
-        n.setUserId(1L);
-        n.setType("PROFILE_APPROVED");
-        n.setTitle("Hồ sơ của bạn đã được duyệt Công khai");
-        n.setMessage("Quản trị viên đã phê duyệt hồ sơ của bạn.");
-        n.setTargetUrl("/me/profile");
-        n.setRead(false);
-        n.setCreatedAt(LocalDateTime.of(2026, 12, 8, 18, 55));
+    @DisplayName("42. Dashboard thống kê Quản trị (/admin): Hiển thị đủ 4 biểu đồ Chart.js từ truy vấn gộp và chặn vai trò khác 403 (T4E7AB7)")
+    void adminDashboardStats_RendersChartJsAndProtectedByRole() throws Exception {
+        AdminDashboardStatsDto stats = new AdminDashboardStatsDto(
+                20L, 12L, 3L, 10L, 5L, 8L,
+                List.of("Riêng tư", "Chờ duyệt", "Công khai", "Bị từ chối"),
+                List.of(4L, 3L, 12L, 1L),
+                List.of("Java", "Spring Boot"),
+                List.of(15L, 11L),
+                List.of("Đã gửi", "Đã chuyển SV", "Đã chốt lịch", "Đã từ chối", "Đã hủy"),
+                List.of(2L, 2L, 5L, 1L, 0L),
+                List.of("07/12", "08/12"),
+                List.of(3L, 5L));
 
-        when(notificationService.countUnreadByEmail("student01@talentlink.demo")).thenReturn(3L);
-        when(notificationService.countAllByEmail("student01@talentlink.demo")).thenReturn(3L);
-        when(notificationService.listNotifications("student01@talentlink.demo", false, 0, 10))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(n)));
+        when(adminDashboardService.getDashboardStats()).thenReturn(stats);
 
-        // Trang danh sách thông báo hiển thị số chưa đọc trên chuông Header và nội dung thông báo
-        mockMvc.perform(get("/notifications")
-                        .with(user("student01@talentlink.demo").roles("STUDENT")))
+        mockMvc.perform(get("/admin")
+                        .with(user("admin@talentlink.demo").roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("notifications/list"))
-                .andExpect(model().attribute("unreadNotificationCount", 3L))
-                .andExpect(content().string(containsString("Hồ sơ của bạn đã được duyệt Công khai")))
-                .andExpect(content().string(containsString("bi-bell-fill")))
-                .andExpect(content().string(containsString("Đọc tất cả")));
+                .andExpect(view().name("dashboard/admin-home"))
+                .andExpect(model().attributeExists("dashboardStats"))
+                .andExpect(content().string(containsString("chart.umd.min.js")))
+                .andExpect(content().string(containsString("profileStatusChart")))
+                .andExpect(content().string(containsString("topSkillsChart")))
+                .andExpect(content().string(containsString("interviewStatusChart")))
+                .andExpect(content().string(containsString("registrationsChart")));
 
-        // Chưa đăng nhập truy cập /notifications -> chuyển hướng /login
-        mockMvc.perform(get("/notifications"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login"));
-    }
-
-    @Test
-    @DisplayName("41. Mở thông báo (/notifications/{id}/open) đánh dấu đã đọc + chuyển đúng trang & Nút Đọc tất cả (T4E7AB6)")
-    void notificationsActions_OpenMarksReadAndRedirects_MarkAllReadWorks() throws Exception {
-        when(notificationService.openAndMarkAsRead("student01@talentlink.demo", 15L))
-                .thenReturn("/me/profile");
-        when(notificationService.markAllAsRead("student01@talentlink.demo")).thenReturn(3);
-
-        mockMvc.perform(get("/notifications/15/open")
-                        .with(user("student01@talentlink.demo").roles("STUDENT")))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/me/profile"));
-        verify(notificationService).openAndMarkAsRead("student01@talentlink.demo", 15L);
-
-        mockMvc.perform(post("/notifications/read-all")
-                        .with(user("student01@talentlink.demo").roles("STUDENT"))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/notifications"));
-        verify(notificationService).markAllAsRead("student01@talentlink.demo");
+        mockMvc.perform(get("/admin")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
+                .andExpect(status().isForbidden())
+                .andExpect(forwardedUrl("/error/403"));
     }
 }

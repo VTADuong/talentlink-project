@@ -1,6 +1,7 @@
 package com.talentlink.talentlink.repository;
 
 import com.talentlink.talentlink.entity.User;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -31,4 +32,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("roles") List<String> roles,
             @Param("locked") Boolean locked,
             Pageable pageable);
+
+    /**
+     * Truy vấn gộp (GROUP BY ngày) đếm số tài khoản đăng ký mới trong 30 ngày gần nhất — không tải hết bản ghi lên bộ nhớ (Task T4E7AB7).
+     */
+    @Query("""
+            SELECT CAST(u.createdAt AS LocalDate), COUNT(u)
+            FROM User u
+            WHERE u.createdAt >= :since
+            GROUP BY CAST(u.createdAt AS LocalDate)
+            ORDER BY CAST(u.createdAt AS LocalDate) ASC
+            """)
+    List<Object[]> countNewRegistrationsByDaySince(@Param("since") LocalDateTime since);
 }

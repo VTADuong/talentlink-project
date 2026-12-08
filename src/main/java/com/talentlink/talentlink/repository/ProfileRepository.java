@@ -1,6 +1,7 @@
 package com.talentlink.talentlink.repository;
 
 import com.talentlink.talentlink.entity.Profile;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +20,12 @@ public interface ProfileRepository extends JpaRepository<Profile, Long>, JpaSpec
     Page<Profile> findByApprovalStatusOrderBySubmittedAtAscIdAsc(String approvalStatus, Pageable pageable);
 
     long countByApprovalStatus(String approvalStatus);
+
+    /**
+     * Truy vấn gộp (GROUP BY) đếm số hồ sơ theo từng trạng thái duyệt — không tải bản ghi lên bộ nhớ (Task T4E7AB7).
+     */
+    @Query("SELECT p.approvalStatus, COUNT(p) FROM Profile p GROUP BY p.approvalStatus")
+    List<Object[]> countProfilesGroupedByApprovalStatus();
 
     /**
      * Truy vấn gộp (LEFT JOIN FETCH + @EntityGraph) lấy toàn bộ dữ liệu Hồ sơ xem trước

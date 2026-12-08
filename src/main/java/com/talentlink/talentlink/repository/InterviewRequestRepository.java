@@ -2,10 +2,12 @@ package com.talentlink.talentlink.repository;
 
 import com.talentlink.talentlink.entity.InterviewRequest;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -38,6 +40,12 @@ public interface InterviewRequestRepository extends JpaRepository<InterviewReque
     Page<InterviewRequest> findByStatusOrderByCreatedAtDescIdDesc(String status, Pageable pageable);
 
     long countByStatus(String status);
+
+    /**
+     * Truy vấn gộp (GROUP BY) đếm số yêu cầu phỏng vấn theo từng trạng thái — không tải bản ghi lên bộ nhớ (Task T4E7AB7).
+     */
+    @Query("SELECT ir.status, COUNT(ir) FROM InterviewRequest ir GROUP BY ir.status")
+    List<Object[]> countInterviewsGroupedByStatus();
 
     // ===== STUDENT =====
     Page<InterviewRequest> findByProfileIdAndStatusInOrderByUpdatedAtDescIdDesc(
