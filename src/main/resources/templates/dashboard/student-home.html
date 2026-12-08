@@ -7,6 +7,7 @@
     <title>Trang chủ Sinh viên (STUDENT) — TalentLink</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 
 <body class="d-flex flex-column min-vh-100 bg-light">
@@ -15,7 +16,7 @@
             <a class="navbar-brand fw-bold" th:href="@{/me/dashboard}">
                 <i class="bi bi-briefcase-fill text-primary me-2"></i>TalentLink Student
             </a>
-            <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center flex-wrap gap-2">
                 <a th:replace="~{fragments/notification-bell :: bell}"></a>
                 <span class="badge bg-info text-dark">STUDENT</span>
                 <span class="text-light small" th:text="${currentUsername}">student01@talentlink.demo</span>
@@ -70,7 +71,7 @@
                             Hồ sơ trống được tự động tạo khi đăng ký tài khoản sinh viên.
                         </div>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
                         <span class="badge bg-secondary px-3 py-2"
                             th:if="${!studentProfile.openToWork or studentProfile.visibility == 'PRIVATE'}">
                             <i class="bi bi-eye-slash-fill me-1"></i>Trạng thái: Riêng tư (PRIVATE)
