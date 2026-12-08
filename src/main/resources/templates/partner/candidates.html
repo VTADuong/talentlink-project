@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm ứng viên Công khai (/partner/candidates) — TalentLink</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+<!-- Navbar Đối tác -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/partner/dashboard}">
+            <i class="bi bi-building-check text-warning me-2"></i>TalentLink Partner
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/partner/dashboard}">Bảng điều khiển</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active fw-semibold" th:href="@{/partner/candidates}">
+                        <i class="bi bi-search me-1"></i>Tìm ứng viên
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/partner/shortlist}">
+                        <i class="bi bi-bookmark-star-fill text-warning me-1"></i>Shortlist của tôi
+                        <span class="badge bg-warning text-dark ms-1"
+                              th:text="${shortlistTotalCount != null ? shortlistTotalCount : 0}">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/partner/interviews}">
+                        <i class="bi bi-calendar-check-fill text-info me-1"></i>Yêu cầu phỏng vấn
+                        <span class="badge bg-info text-dark ms-1"
+                              th:text="${interviewTotalCount != null ? interviewTotalCount : 0}">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/partner/company}">Thông tin công ty</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/change-password}">Đổi mật khẩu</a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-warning text-dark">PARTNER</span>
+                <span class="text-light small" th:text="${currentPartnerEmail}">partner1@talentlink.demo</span>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4 flex-grow-1">
+
+    <!-- Thông báo Flash (Shortlist) -->
+    <div th:if="${successMessage != null}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <span th:text="${successMessage}">Thao tác thành công!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${warningMessage != null}" class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>
+        <span th:text="${warningMessage}">Cảnh báo!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span th:text="${errorMessage}">Đã xảy ra lỗi!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Tiêu đề & Nút chia sẻ link lọc -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold text-dark mb-0">
+                <i class="bi bi-people-fill text-primary me-2"></i>Tìm kiếm Ứng viên Công khai (/partner/candidates)
+            </h4>
+            <span class="small text-muted">
+                Chỉ hiển thị hồ sơ sinh viên đã được Quản trị viên duyệt <strong>Công khai</strong>. Toàn bộ bộ lọc được giữ trên URL (GET).
+            </span>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="copyCurrentFilterUrl()">
+            <i class="bi bi-link-45deg me-1"></i>Sao chép link bộ lọc
+        </button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Cột trái: Bộ lọc động GET (Từ khóa, Nơi làm việc, Nhiều kỹ năng + mức tối thiểu, Sắp xếp) -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-funnel-fill text-primary me-1"></i>Bộ lọc tìm kiếm ứng viên
+                    </h6>
+                    <a th:if="${filter.hasAnyFilter()}" th:href="@{/partner/candidates}"
+                       class="small text-danger text-decoration-none fw-semibold">
+                        Xóa lọc
+                    </a>
+                </div>
+                <div class="card-body p-3">
+                    <form th:action="@{/partner/candidates}" method="get" id="candidateFilterForm">
+                        <!-- 1. Từ khóa (Họ tên, Vị trí mong muốn) -->
+                        <div class="mb-3">
+                            <label for="keyword" class="form-label fw-semibold small">
+                                Từ khóa (Họ tên hoặc Vị trí mong muốn)
+                            </label>
+                            <input type="text" id="keyword" name="keyword"
+                                   th:value="${filter.keyword}"
+                                   class="form-control form-control-sm"
+                                   placeholder="VD: Java, Backend, Nguyễn Văn An...">
+                        </div>
+
+                        <!-- 2. Nơi làm việc mong muốn -->
+                        <div class="mb-3">
+                            <label for="location" class="form-label fw-semibold small">
+                                Nơi làm việc mong muốn
+                            </label>
+                            <input type="text" id="location" name="location"
+                                   th:value="${filter.location}"
+                                   class="form-control form-control-sm"
+                                   placeholder="VD: Hà Nội, TP. Hồ Chí Minh, Đà Nẵng...">
+                        </div>
+
+                        <!-- 3. Lọc theo một hoặc nhiều kỹ năng kèm mức tối thiểu -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-semibold small mb-0">
+                                    Kỹ năng yêu cầu (chọn 1 hoặc nhiều)
+                                </label>
+                                <span class="badge bg-primary-subtle text-primary"
+                                      th:text="${#lists.size(filter.skillIds) + ' đã chọn'}">0 đã chọn</span>
+                            </div>
+
+                            <input type="text" id="quickSkillFilter"
+                                   class="form-control form-control-sm mb-2"
+                                   placeholder="Tìm nhanh tên kỹ năng..."
+                                   oninput="filterSkillCheckboxes(this.value)">
+
+                            <div class="border rounded p-2 bg-light-subtle" style="max-height: 200px; overflow-y: auto;" id="skillCheckboxList">
+                                <div th:if="${availableSkills == null or #lists.isEmpty(availableSkills)}"
+                                     class="small text-muted">
+                                    Chưa có danh mục kỹ năng.
+                                </div>
+                                <div th:each="sk : ${availableSkills}" class="form-check skill-filter-item">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           name="skillIds"
+                                           th:id="${'skill_' + sk.id}"
+                                           th:value="${sk.id}"
+                                           th:checked="${filter.hasSkillSelected(sk.id)}">
+                                    <label class="form-check-label small" th:for="${'skill_' + sk.id}">
+                                        <span class="fw-semibold" th:text="${sk.name}">Java</span>
+                                        <span class="text-muted">(<span th:text="${sk.category}">Ngôn ngữ</span>)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Mức thành thạo tối thiểu (1-5) -->
+                        <div class="mb-3">
+                            <label for="minLevel" class="form-label fw-semibold small">
+                                Mức kỹ năng tối thiểu (áp dụng cho các kỹ năng đã chọn)
+                            </label>
+                            <select id="minLevel" name="minLevel" class="form-select form-select-sm">
+                                <option value="1" th:selected="${filter.minLevel == 1}">Từ Mức 1/5 ★ (Cơ bản trở lên)</option>
+                                <option value="2" th:selected="${filter.minLevel == 2}">Từ Mức 2/5 ★ (Sơ cấp trở lên)</option>
+                                <option value="3" th:selected="${filter.minLevel == 3}">Từ Mức 3/5 ★ (Trung cấp trở lên)</option>
+                                <option value="4" th:selected="${filter.minLevel == 4}">Từ Mức 4/5 ★ (Thành thạo trở lên)</option>
+                                <option value="5" th:selected="${filter.minLevel == 5}">Mức 5/5 ★ (Chuyên gia)</option>
+                            </select>
+                        </div>
+
+                        <!-- 5. Sắp xếp theo mức hoàn thiện hoặc mới cập nhật -->
+                        <div class="mb-3">
+                            <label for="sortBy" class="form-label fw-semibold small">
+                                Sắp xếp kết quả theo
+                            </label>
+                            <select id="sortBy" name="sortBy" class="form-select form-select-sm">
+                                <option value="updated" th:selected="${filter.sortBy == 'updated'}">
+                                    Mới cập nhật gần đây nhất
+                                </option>
+                                <option value="completeness" th:selected="${filter.sortBy == 'completeness'}">
+                                    Mức hoàn thiện hồ sơ cao nhất (%)
+                                </option>
+                            </select>
+                        </div>
+
+                        <input type="hidden" name="size" th:value="${filter.size}"/>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                                <i class="bi bi-search me-1"></i>Áp dụng bộ lọc &amp; Tìm ứng viên
+                            </button>
+                            <a th:href="@{/partner/candidates}" class="btn btn-outline-secondary btn-sm">
+                                Đặt lại mặc định
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Kết quả Ứng viên Công khai & Phân trang giữ nguyên Query Params -->
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div class="small text-secondary">
+                    Tìm thấy <strong class="text-dark" th:text="${candidatePage != null ? candidatePage.totalElements : 0}">0</strong>
+                    hồ sơ ứng viên <strong>Công khai</strong> phù hợp.
+                </div>
+                <div class="small text-muted" th:if="${candidatePage != null and candidatePage.totalPages > 0}">
+                    Trang <strong th:text="${candidatePage.number + 1}">1</strong> /
+                    <strong th:text="${candidatePage.totalPages}">1</strong>
+                </div>
+            </div>
+
+            <!-- Trạng thái rỗng -->
+            <div th:if="${candidatePage == null or candidatePage.isEmpty()}"
+                 class="card border-0 shadow-sm p-5 text-center text-muted">
+                <i class="bi bi-search fs-1 text-secondary d-block mb-2"></i>
+                <div class="fw-semibold text-dark mb-1">Không tìm thấy hồ sơ ứng viên công khai phù hợp</div>
+                <div class="small">Hãy thử nới lỏng điều kiện lọc kỹ năng, mức tối thiểu hoặc từ khóa tìm kiếm.</div>
+            </div>
+
+            <!-- Danh sách thẻ ứng viên -->
+            <div th:if="${candidatePage != null and !candidatePage.isEmpty()}" class="row g-3">
+                <div th:each="c : ${candidatePage.content}" class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-start gap-3 flex-wrap">
+                                <!-- Avatar / Chữ cái đầu tên -->
+                                <div>
+                                    <img th:if="${c.avatarUrl != null and !#strings.isEmpty(c.avatarUrl)}"
+                                         th:src="@{${c.avatarUrl}}"
+                                         alt="Avatar ứng viên"
+                                         class="rounded-circle border border-2 border-primary-subtle"
+                                         style="width: 64px; height: 64px; object-fit: cover;"/>
+                                    <div th:if="${c.avatarUrl == null or #strings.isEmpty(c.avatarUrl)}"
+                                         class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold"
+                                         style="width: 64px; height: 64px; font-size: 1.5rem;"
+                                         th:text="${c.avatarInitial}">S</div>
+                                </div>
+
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                        <div>
+                                            <h5 class="fw-bold text-dark mb-0" th:text="${c.fullName}">Sinh Viên Demo</h5>
+                                            <div class="text-primary fw-semibold small"
+                                                 th:text="${c.desiredPosition != null and !#strings.isEmpty(c.desiredPosition) ? c.desiredPosition : 'Chưa cập nhật vị trí mong muốn'}">
+                                                Java Backend Fresher
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                                Hoàn thiện: <strong th:text="${c.completenessScore + '%'}">80%</strong>
+                                            </span>
+                                            <span class="badge bg-light text-muted border small" th:if="${c.updatedAt != null}">
+                                                Cập nhật: <span th:text="${#temporals.format(c.updatedAt, 'dd/MM/yyyy')}">08/12/2026</span>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="small text-muted mt-1">
+                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                        <span th:text="${c.desiredLocation != null and !#strings.isEmpty(c.desiredLocation) ? c.desiredLocation : 'Linh hoạt'}">Hà Nội</span>
+                                        • <span class="text-secondary"><i class="bi bi-shield-lock me-1"></i>Email &amp; SĐT được bảo mật</span>
+                                    </div>
+
+                                    <p class="small text-secondary mt-2 mb-2" th:text="${c.bioSnippet}">
+                                        Giới thiệu ngắn của ứng viên.
+                                    </p>
+
+                                    <!-- Danh sách kỹ năng nổi bật kèm mức -->
+                                    <div class="d-flex flex-wrap gap-1 mb-3" th:if="${c.skills != null and !#lists.isEmpty(c.skills)}">
+                                        <span th:each="sk : ${c.skills}"
+                                              class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                            <span th:text="${sk.skillName}">Java</span>
+                                            (<span th:text="${sk.proficiencyLevel}">4</span>/5★)
+                                        </span>
+                                    </div>
+
+                                    <!-- Thao tác Shortlist kèm ghi chú riêng & Xem chi tiết (Task T4E7AB3) -->
+                                    <div class="border-top pt-3 mt-2">
+                                        <!-- Trường hợp ĐÃ nằm trong Shortlist -->
+                                        <div th:if="${shortlistedMap != null and shortlistedMap.containsKey(c.profileId)}"
+                                             class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <div class="small">
+                                                <span class="badge bg-warning text-dark me-1">
+                                                    <i class="bi bi-bookmark-check-fill me-1"></i>Đã lưu vào Shortlist
+                                                </span>
+                                                <span class="text-muted"
+                                                      th:if="${shortlistedMap.get(c.profileId).privateNote != null and !#strings.isEmpty(shortlistedMap.get(c.profileId).privateNote)}">
+                                                    Ghi chú: <em th:text="${shortlistedMap.get(c.profileId).privateNote}">Ghi chú riêng</em>
+                                                </span>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <form th:action="@{/partner/shortlist/{id}/remove(id=${c.profileId})}"
+                                                      method="post" class="m-0">
+                                                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                                    <input type="hidden" name="redirectUrl" th:value="${currentListUrl}"/>
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                        <i class="bi bi-bookmark-x me-1"></i>Bỏ Shortlist
+                                                    </button>
+                                                </form>
+                                                <a th:href="@{/partner/candidates/{id}(id=${c.profileId}, backUrl=${currentListUrl})}"
+                                                   class="btn btn-primary btn-sm fw-semibold">
+                                                    <i class="bi bi-person-vcard me-1"></i>Xem chi tiết hồ sơ
+                                                </a>
+                                            </div>
+                                        </div>
+
+                                        <!-- Trường hợp CHƯA nằm trong Shortlist -->
+                                        <div th:if="${shortlistedMap == null or !shortlistedMap.containsKey(c.profileId)}"
+                                             class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <form th:action="@{/partner/shortlist/add}" method="post"
+                                                  class="d-flex align-items-center gap-2 flex-grow-1 m-0">
+                                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                                <input type="hidden" name="profileId" th:value="${c.profileId}"/>
+                                                <input type="hidden" name="redirectUrl" th:value="${currentListUrl}"/>
+                                                <input type="text" name="privateNote" maxlength="1000"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Ghi chú riêng (tùy chọn)...">
+                                                <button type="submit" class="btn btn-outline-warning text-dark btn-sm fw-semibold text-nowrap">
+                                                    <i class="bi bi-bookmark-plus-fill me-1"></i>Thêm Shortlist
+                                                </button>
+                                            </form>
+                                            <a th:href="@{/partner/candidates/{id}(id=${c.profileId}, backUrl=${currentListUrl})}"
+                                               class="btn btn-primary btn-sm fw-semibold text-nowrap">
+                                                <i class="bi bi-person-vcard me-1"></i>Xem chi tiết hồ sơ
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Phân trang giữ nguyên toàn bộ điều kiện lọc trên URL (GET) -->
+            <nav th:if="${candidatePage != null and candidatePage.totalPages > 1}"
+                 aria-label="Phân trang ứng viên" class="mt-4">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${candidatePage.first} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/partner/candidates(keyword=${filter.keyword}, location=${filter.location}, skillIds=${filter.skillIds}, minLevel=${filter.minLevel}, sortBy=${filter.sortBy}, page=${candidatePage.number - 1}, size=${filter.size})}">
+                            &laquo; Trước
+                        </a>
+                    </li>
+                    <li class="page-item"
+                        th:each="i : ${#numbers.sequence(0, candidatePage.totalPages - 1)}"
+                        th:classappend="${i == candidatePage.number} ? 'active'">
+                        <a class="page-link"
+                           th:href="@{/partner/candidates(keyword=${filter.keyword}, location=${filter.location}, skillIds=${filter.skillIds}, minLevel=${filter.minLevel}, sortBy=${filter.sortBy}, page=${i}, size=${filter.size})}"
+                           th:text="${i + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${candidatePage.last} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/partner/candidates(keyword=${filter.keyword}, location=${filter.location}, skillIds=${filter.skillIds}, minLevel=${filter.minLevel}, sortBy=${filter.sortBy}, page=${candidatePage.number + 1}, size=${filter.size})}">
+                            Sau &raquo;
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+</main>
+
+<footer class="bg-white border-top py-3 text-center text-muted small mt-auto">
+    &copy; 2026 TalentLink • Tìm ứng viên Công khai (/partner/candidates)
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function filterSkillCheckboxes(query) {
+        const keyword = (query || '').trim().toLowerCase();
+        document.querySelectorAll('#skillCheckboxList .skill-filter-item').forEach(function (item) {
+            const text = item.textContent.toLowerCase();
+            item.style.display = (keyword === '' || text.includes(keyword)) ? '' : 'none';
+        });
+    }
+
+    function copyCurrentFilterUrl() {
+        if (navigator.clipboard && window.location.href) {
+            navigator.clipboard.writeText(window.location.href).then(function () {
+                alert('Đã sao chép đường dẫn tìm kiếm kèm toàn bộ điều kiện lọc!');
+            });
+        }
+    }
+</script>
+</body>
+</html>
