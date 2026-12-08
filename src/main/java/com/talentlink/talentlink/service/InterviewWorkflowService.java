@@ -4,6 +4,7 @@ import com.talentlink.talentlink.dto.InterviewWorkflowViewDto;
 import com.talentlink.talentlink.entity.InterviewMode;
 import com.talentlink.talentlink.entity.InterviewRequest;
 import com.talentlink.talentlink.entity.InterviewStatus;
+import com.talentlink.talentlink.entity.NotificationType;
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.entity.User;
 import com.talentlink.talentlink.exception.BusinessException;
@@ -13,6 +14,7 @@ import com.talentlink.talentlink.repository.InterviewRequestRepository;
 import com.talentlink.talentlink.repository.ProfileRepository;
 import com.talentlink.talentlink.repository.UserRepository;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -39,21 +42,34 @@ import org.springframework.transaction.annotation.Transactional;
 public class InterviewWorkflowService {
 
     public static final int DEFAULT_PAGE_SIZE = 8;
+    private static final DateTimeFormatter SCHEDULE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final InterviewRequestRepository interviewRequestRepository;
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
     private final AvatarService avatarService;
+    private final NotificationService notificationService;
 
     public InterviewWorkflowService(
             InterviewRequestRepository interviewRequestRepository,
             UserRepository userRepository,
             ProfileRepository profileRepository,
             AvatarService avatarService) {
+        this(interviewRequestRepository, userRepository, profileRepository, avatarService, null);
+    }
+
+    @Autowired
+    public InterviewWorkflowService(
+            InterviewRequestRepository interviewRequestRepository,
+            UserRepository userRepository,
+            ProfileRepository profileRepository,
+            AvatarService avatarService,
+            NotificationService notificationService) {
         this.interviewRequestRepository = interviewRequestRepository;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.avatarService = avatarService;
+        this.notificationService = notificationService;
     }
 
     // =========================================================================
@@ -110,7 +126,20 @@ public class InterviewWorkflowService {
             request.setAdminNote(adminNote.trim());
         }
         request.setUpdatedAt(now);
-        return interviewRequestRepository.save(request);
+        InterviewRequest saved = interviewRequestRepository.save(request);
+
+        if (notificationService != null && request.getProfileId() != null) {
+            profileRepository.findById(request.getProfileId()).ifPresent(profile -> {
+                String company = request.getCompanyName() != null ? request.getCompanyName() : "Đối tác tuyển dụng";
+                notificationService.createNotification(
+                        profile.getUserId(),
+                        NotificationType.INTERVIEW_FORWARDED,
+                        "Bạn có lời mời phỏng vấn mới từ " + company,
+                        "Vị trí [" + request.getPositionTitle() + "] — Vui lòng xem chi tiết và xác nhận lịch hẹn hoặc phản hồi.",
+                        "/me/interviews?status=FORWARDED");
+            });
+        }
+        return saved;
     }
 
     /**
@@ -137,7 +166,27 @@ public class InterviewWorkflowService {
                 : "Quản trị viên (" + (admin.getFullName() != null ? admin.getFullName() : admin.getEmail()) + ") đã hủy yêu cầu.";
         request.setAdminNote(reason);
         request.setUpdatedAt(now);
-        return interviewRequestRepository.save(request);
+        InterviewRequest saved = interviewRequestRepository.save(request);
+
+        if (notificationService != null) {
+            notificationService.createNotification(
+                    request.getPartnerUserId(),
+                    NotificationType.INTERVIEW_CANCELLED,
+                    "Yêu cầu phỏng vấn vị trí [" + request.getPositionTitle() + "] đã bị hủy",
+                    "Quản trị viên đã hủy yêu cầu. Lý do: " + reason,
+                    "/partner/interviews?status=CANCELLED");
+            if ((currentStatus == InterviewStatus.FORWARDED || currentStatus == InterviewStatus.ACCEPTED)
+                    && request.getProfileId() != null) {
+                profileRepository.findById(request.getProfileId()).ifPresent(profile ->
+                        notificationService.createNotification(
+                                profile.getUserId(),
+                                NotificationType.INTERVIEW_CANCELLED,
+                                "Lịch phỏng vấn vị trí [" + request.getPositionTitle() + "] đã bị hủy",
+                                "Quản trị viên đã hủy yêu cầu phỏng vấn. Lý do: " + reason,
+                                "/me/interviews"));
+            }
+        }
+        return saved;
     }
 
     // =========================================================================
@@ -217,7 +266,21 @@ public class InterviewWorkflowService {
             request.setStudentResponseNote("Ứng viên đã xác nhận tham gia và chốt lịch hẹn phỏng vấn.");
         }
         request.setUpdatedAt(now);
-        return interviewRequestRepository.save(request);
+        InterviewRequest saved = interviewRequestRepository.save(request);
+
+        if (notificationService != null) {
+            String scheduleText = request.getScheduledAt() != null
+                    ? request.getScheduledAt().format(SCHEDULE_FMT)
+                    : "";
+            notificationService.createNotification(
+                    request.getPartnerUserId(),
+                    NotificationType.INTERVIEW_ACCEPTED,
+                    "Ứng viên đã chấp nhận & chốt lịch hẹn phỏng vấn",
+                    "Ứng viên đã chấp nhận vị trí [" + request.getPositionTitle()
+                            + "] và chốt lịch hẹn vào lúc " + scheduleText + ".",
+                    "/partner/interviews?status=ACCEPTED");
+        }
+        return saved;
     }
 
     /**
@@ -250,7 +313,18 @@ public class InterviewWorkflowService {
         request.setStudentResponseNote(declineReason.trim());
         request.setRespondedAt(now);
         request.setUpdatedAt(now);
-        return interviewRequestRepository.save(request);
+        InterviewRequest saved = interviewRequestRepository.save(request);
+
+        if (notificationService != null) {
+            notificationService.createNotification(
+                    request.getPartnerUserId(),
+                    NotificationType.INTERVIEW_DECLINED,
+                    "Ứng viên đã từ chối yêu cầu phỏng vấn",
+                    "Ứng viên đã từ chối vị trí [" + request.getPositionTitle()
+                            + "]. Lý do: " + declineReason.trim(),
+                    "/partner/interviews?status=DECLINED");
+        }
+        return saved;
     }
 
     // =========================================================================

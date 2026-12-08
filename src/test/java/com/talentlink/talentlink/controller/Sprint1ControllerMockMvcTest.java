@@ -45,6 +45,7 @@ import com.talentlink.talentlink.entity.Certificate;
 import com.talentlink.talentlink.entity.Company;
 import com.talentlink.talentlink.entity.Education;
 import com.talentlink.talentlink.entity.InterviewRequest;
+import com.talentlink.talentlink.entity.Notification;
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.entity.Project;
 import com.talentlink.talentlink.entity.ShortlistItem;
@@ -64,6 +65,7 @@ import com.talentlink.talentlink.service.EducationService;
 import com.talentlink.talentlink.service.InterviewWorkflowService;
 import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
+import com.talentlink.talentlink.service.NotificationService;
 import com.talentlink.talentlink.service.PartnerCandidateSearchService;
 import com.talentlink.talentlink.service.PartnerCompanyService;
 import com.talentlink.talentlink.service.PartnerInterviewService;
@@ -115,13 +117,15 @@ import org.springframework.web.context.WebApplicationContext;
                 PartnerCandidateController.class,
                 PartnerShortlistController.class,
                 PartnerInterviewController.class,
+                NotificationController.class,
                 ErrorPageController.class
 })
 @Import({
                 SecurityConfig.class,
                 RoleBasedAuthenticationSuccessHandler.class,
                 CustomAuthenticationFailureHandler.class,
-                GlobalExceptionHandler.class
+                GlobalExceptionHandler.class,
+                NotificationModelAdvice.class
 })
 class Sprint1ControllerMockMvcTest {
 
@@ -191,6 +195,9 @@ class Sprint1ControllerMockMvcTest {
         private InterviewWorkflowService interviewWorkflowService;
 
         @MockitoBean
+        private NotificationService notificationService;
+
+        @MockitoBean
         private UserRepository userRepository;
 
         @MockitoBean
@@ -245,6 +252,8 @@ class Sprint1ControllerMockMvcTest {
                 when(interviewWorkflowService.countByStatusForAdmin(any())).thenReturn(0L);
                 when(interviewWorkflowService.countVisibleForStudent(anyString())).thenReturn(0L);
                 when(interviewWorkflowService.countForStudentByStatus(anyString(), any())).thenReturn(0L);
+                when(notificationService.countUnreadByEmail(anyString())).thenReturn(0L);
+                when(notificationService.countAllByEmail(anyString())).thenReturn(0L);
                 when(profileCompletenessService.calculate(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
                                 .thenReturn(new ProfileCompletenessDto(
                                                 40,
@@ -780,102 +789,159 @@ class Sprint1ControllerMockMvcTest {
                                 .andExpect(redirectedUrl("/partner/candidates/10"));
         }
 
+        @Test
+        @DisplayName("38. Admin xử lý yêu cầu phỏng vấn (/admin/interviews): Chuyển cho sinh viên, hủy yêu cầu và chặn vai trò khác 403 (T4E7AB5)")
+        void adminInterviewsWorkflow_ForwardCancelAndRoleProtected() throws Exception {
+                InterviewWorkflowViewDto dto = new InterviewWorkflowViewDto(
+                                5L, 10L, "Rikkei Software", "HR Rikkei", "Lê Hoàng Nam",
+                                null, "N", "Java Fresher", "Java Backend Fresher",
+                                "ONLINE", "Trực tuyến (Online)",
+                                LocalDateTime.of(2026, 12, 22, 9, 30), null,
+                                "Phỏng vấn kỹ thuật", null, null,
+                                "PENDING", "Đã gửi (Chờ chuyển)", "bg-warning text-dark",
+                                null, null, null, null,
+                                LocalDateTime.of(2026, 12, 8, 18, 40));
+
+                when(interviewWorkflowService.listAllForAdmin("ALL", 0, 8))
+                                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(dto)));
+
+                mockMvc.perform(get("/admin/interviews")
+                                .with(user("admin@talentlink.demo").roles("ADMIN")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("admin/interviews"))
+                                .andExpect(content().string(containsString("Rikkei Software")))
+                                .andExpect(content().string(containsString("Chuyển cho sinh viên")));
+
+                mockMvc.perform(post("/admin/interviews/5/forward")
+                                .with(user("admin@talentlink.demo").roles("ADMIN"))
+                                .with(csrf())
+                                .param("adminNote", "Chuyển ứng viên xác nhận"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/admin/interviews"));
+                verify(interviewWorkflowService).forwardToStudent("admin@talentlink.demo", 5L,
+                                "Chuyển ứng viên xác nhận");
+
+                mockMvc.perform(post("/admin/interviews/5/cancel")
+                                .with(user("admin@talentlink.demo").roles("ADMIN"))
+                                .with(csrf())
+                                .param("cancelReason", "Đóng vị trí"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/admin/interviews"));
+                verify(interviewWorkflowService).cancelByAdmin("admin@talentlink.demo", 5L, "Đóng vị trí");
+
+                // Cô lập phân quyền: PARTNER & STUDENT bị chặn 403
+                mockMvc.perform(get("/admin/interviews")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER")))
+                                .andExpect(status().isForbidden())
+                                .andExpect(forwardedUrl("/error/403"));
+        }
+
+        @Test
+        @DisplayName("39. Sinh viên xem & phản hồi yêu cầu phỏng vấn (/me/interviews): Chấp nhận chốt lịch hẹn, từ chối có lý do, chặn PARTNER 403 (T4E7AB5)")
+        void studentInterviewsWorkflow_AcceptConfirmScheduleDeclineWithReasonAndRoleProtected() throws Exception {
+                LocalDateTime schedule = LocalDateTime.of(2026, 12, 22, 9, 30);
+                InterviewWorkflowViewDto dto = new InterviewWorkflowViewDto(
+                                5L, 10L, "Rikkei Software", "HR Rikkei", "Sinh Viên 01",
+                                null, "S", "Java Fresher", "Java Backend Fresher",
+                                "ONLINE", "Trực tuyến (Online)",
+                                schedule, null,
+                                "Phỏng vấn kỹ thuật", "Admin đã chuyển", null,
+                                "FORWARDED", "Đã chuyển cho sinh viên", "bg-primary",
+                                "Admin", LocalDateTime.of(2026, 12, 8, 18, 45), null, null,
+                                LocalDateTime.of(2026, 12, 8, 18, 40));
+
+                InterviewRequest accepted = new InterviewRequest();
+                accepted.setId(5L);
+                accepted.setScheduledAt(schedule);
+
+                when(interviewWorkflowService.listForStudent("student01@talentlink.demo", "ALL", 0, 8))
+                                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(dto)));
+                when(interviewWorkflowService.acceptByStudent("student01@talentlink.demo", 5L, "Em đồng ý"))
+                                .thenReturn(accepted);
+
+                mockMvc.perform(get("/me/interviews")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("me/interviews"))
+                                .andExpect(content().string(containsString("Rikkei Software")))
+                                .andExpect(content().string(containsString("Chấp nhận")));
+
+                mockMvc.perform(post("/me/interviews/5/accept")
+                                .with(user("student01@talentlink.demo").roles("STUDENT"))
+                                .with(csrf())
+                                .param("responseNote", "Em đồng ý"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/me/interviews"));
+                verify(interviewWorkflowService).acceptByStudent("student01@talentlink.demo", 5L, "Em đồng ý");
+
+                mockMvc.perform(post("/me/interviews/5/decline")
+                                .with(user("student01@talentlink.demo").roles("STUDENT"))
+                                .with(csrf())
+                                .param("declineReason", "Em bận lịch thi cuối kỳ"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/me/interviews"));
+                verify(interviewWorkflowService).declineByStudent("student01@talentlink.demo", 5L,
+                                "Em bận lịch thi cuối kỳ");
+
+                // Cô lập phân quyền: PARTNER không vào được /me/interviews
+                mockMvc.perform(get("/me/interviews")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER")))
+                                .andExpect(status().isForbidden())
+                                .andExpect(forwardedUrl("/error/403"));
+        }
+
     @Test
-    @DisplayName("38. Admin xử lý yêu cầu phỏng vấn (/admin/interviews): Chuyển cho sinh viên, hủy yêu cầu và chặn vai trò khác 403 (T4E7AB5)")
-    void adminInterviewsWorkflow_ForwardCancelAndRoleProtected() throws Exception {
-        InterviewWorkflowViewDto dto = new InterviewWorkflowViewDto(
-                5L, 10L, "Rikkei Software", "HR Rikkei", "Lê Hoàng Nam",
-                null, "N", "Java Fresher", "Java Backend Fresher",
-                "ONLINE", "Trực tuyến (Online)",
-                LocalDateTime.of(2026, 12, 22, 9, 30), null,
-                "Phỏng vấn kỹ thuật", null, null,
-                "PENDING", "Đã gửi (Chờ chuyển)", "bg-warning text-dark",
-                null, null, null, null,
-                LocalDateTime.of(2026, 12, 8, 18, 40));
+    @DisplayName("40. Chuông thông báo Header & Trang danh sách thông báo (/notifications): Hiển thị số chưa đọc và chặn khách chưa đăng nhập (T4E7AB6)")
+    void notificationsList_DisplaysUnreadCountOnBellAndRequiresLogin() throws Exception {
+        Notification n = new Notification();
+        n.setId(15L);
+        n.setUserId(1L);
+        n.setType("PROFILE_APPROVED");
+        n.setTitle("Hồ sơ của bạn đã được duyệt Công khai");
+        n.setMessage("Quản trị viên đã phê duyệt hồ sơ của bạn.");
+        n.setTargetUrl("/me/profile");
+        n.setRead(false);
+        n.setCreatedAt(LocalDateTime.of(2026, 12, 8, 18, 55));
 
-        when(interviewWorkflowService.listAllForAdmin("ALL", 0, 8))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(dto)));
+        when(notificationService.countUnreadByEmail("student01@talentlink.demo")).thenReturn(3L);
+        when(notificationService.countAllByEmail("student01@talentlink.demo")).thenReturn(3L);
+        when(notificationService.listNotifications("student01@talentlink.demo", false, 0, 10))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(n)));
 
-        mockMvc.perform(get("/admin/interviews")
-                        .with(user("admin@talentlink.demo").roles("ADMIN")))
+        // Trang danh sách thông báo hiển thị số chưa đọc trên chuông Header và nội dung thông báo
+        mockMvc.perform(get("/notifications")
+                        .with(user("student01@talentlink.demo").roles("STUDENT")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("admin/interviews"))
-                .andExpect(content().string(containsString("Rikkei Software")))
-                .andExpect(content().string(containsString("Chuyển cho sinh viên")));
+                .andExpect(view().name("notifications/list"))
+                .andExpect(model().attribute("unreadNotificationCount", 3L))
+                .andExpect(content().string(containsString("Hồ sơ của bạn đã được duyệt Công khai")))
+                .andExpect(content().string(containsString("bi-bell-fill")))
+                .andExpect(content().string(containsString("Đọc tất cả")));
 
-        mockMvc.perform(post("/admin/interviews/5/forward")
-                        .with(user("admin@talentlink.demo").roles("ADMIN"))
-                        .with(csrf())
-                        .param("adminNote", "Chuyển ứng viên xác nhận"))
+        // Chưa đăng nhập truy cập /notifications -> chuyển hướng /login
+        mockMvc.perform(get("/notifications"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/interviews"));
-        verify(interviewWorkflowService).forwardToStudent("admin@talentlink.demo", 5L, "Chuyển ứng viên xác nhận");
-
-        mockMvc.perform(post("/admin/interviews/5/cancel")
-                        .with(user("admin@talentlink.demo").roles("ADMIN"))
-                        .with(csrf())
-                        .param("cancelReason", "Đóng vị trí"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/interviews"));
-        verify(interviewWorkflowService).cancelByAdmin("admin@talentlink.demo", 5L, "Đóng vị trí");
-
-        // Cô lập phân quyền: PARTNER & STUDENT bị chặn 403
-        mockMvc.perform(get("/admin/interviews")
-                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
-                .andExpect(status().isForbidden())
-                .andExpect(forwardedUrl("/error/403"));
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
-    @DisplayName("39. Sinh viên xem & phản hồi yêu cầu phỏng vấn (/me/interviews): Chấp nhận chốt lịch hẹn, từ chối có lý do, chặn PARTNER 403 (T4E7AB5)")
-    void studentInterviewsWorkflow_AcceptConfirmScheduleDeclineWithReasonAndRoleProtected() throws Exception {
-        LocalDateTime schedule = LocalDateTime.of(2026, 12, 22, 9, 30);
-        InterviewWorkflowViewDto dto = new InterviewWorkflowViewDto(
-                5L, 10L, "Rikkei Software", "HR Rikkei", "Sinh Viên 01",
-                null, "S", "Java Fresher", "Java Backend Fresher",
-                "ONLINE", "Trực tuyến (Online)",
-                schedule, null,
-                "Phỏng vấn kỹ thuật", "Admin đã chuyển", null,
-                "FORWARDED", "Đã chuyển cho sinh viên", "bg-primary",
-                "Admin", LocalDateTime.of(2026, 12, 8, 18, 45), null, null,
-                LocalDateTime.of(2026, 12, 8, 18, 40));
+    @DisplayName("41. Mở thông báo (/notifications/{id}/open) đánh dấu đã đọc + chuyển đúng trang & Nút Đọc tất cả (T4E7AB6)")
+    void notificationsActions_OpenMarksReadAndRedirects_MarkAllReadWorks() throws Exception {
+        when(notificationService.openAndMarkAsRead("student01@talentlink.demo", 15L))
+                .thenReturn("/me/profile");
+        when(notificationService.markAllAsRead("student01@talentlink.demo")).thenReturn(3);
 
-        InterviewRequest accepted = new InterviewRequest();
-        accepted.setId(5L);
-        accepted.setScheduledAt(schedule);
-
-        when(interviewWorkflowService.listForStudent("student01@talentlink.demo", "ALL", 0, 8))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(dto)));
-        when(interviewWorkflowService.acceptByStudent("student01@talentlink.demo", 5L, "Em đồng ý"))
-                .thenReturn(accepted);
-
-        mockMvc.perform(get("/me/interviews")
+        mockMvc.perform(get("/notifications/15/open")
                         .with(user("student01@talentlink.demo").roles("STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(view().name("me/interviews"))
-                .andExpect(content().string(containsString("Rikkei Software")))
-                .andExpect(content().string(containsString("Chấp nhận")));
-
-        mockMvc.perform(post("/me/interviews/5/accept")
-                        .with(user("student01@talentlink.demo").roles("STUDENT"))
-                        .with(csrf())
-                        .param("responseNote", "Em đồng ý"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/me/interviews"));
-        verify(interviewWorkflowService).acceptByStudent("student01@talentlink.demo", 5L, "Em đồng ý");
+                .andExpect(redirectedUrl("/me/profile"));
+        verify(notificationService).openAndMarkAsRead("student01@talentlink.demo", 15L);
 
-        mockMvc.perform(post("/me/interviews/5/decline")
+        mockMvc.perform(post("/notifications/read-all")
                         .with(user("student01@talentlink.demo").roles("STUDENT"))
-                        .with(csrf())
-                        .param("declineReason", "Em bận lịch thi cuối kỳ"))
+                        .with(csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/me/interviews"));
-        verify(interviewWorkflowService).declineByStudent("student01@talentlink.demo", 5L, "Em bận lịch thi cuối kỳ");
-
-        // Cô lập phân quyền: PARTNER không vào được /me/interviews
-        mockMvc.perform(get("/me/interviews")
-                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
-                .andExpect(status().isForbidden())
-                .andExpect(forwardedUrl("/error/403"));
+                .andExpect(redirectedUrl("/notifications"));
+        verify(notificationService).markAllAsRead("student01@talentlink.demo");
     }
 }

@@ -103,6 +103,9 @@
 
                         <!-- Khi ĐÃ đăng nhập -->
                         <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-3">
+                            <!-- Chuông thông báo kèm số chưa đọc (Task T4E7AB6) -->
+                            <a th:replace="~{fragments/notification-bell :: bell}"></a>
+
                             <!-- Nhãn vai trò & Tên người dùng -->
                             <div class="text-light small d-flex align-items-center gap-2">
                                 <span class="badge bg-info text-dark" sec:authorize="hasRole('STUDENT')">STUDENT</span>

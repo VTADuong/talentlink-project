@@ -45,6 +45,7 @@
                 </li>
             </ul>
             <div class="d-flex align-items-center gap-3">
+                <a th:replace="~{fragments/notification-bell :: bell}"></a>
                 <span class="badge bg-warning text-dark">PARTNER</span>
                 <span class="text-light small" th:text="${currentPartner != null ? currentPartner.email : ''}">partner1@talentlink.demo</span>
                 <form th:action="@{/logout}" method="post" class="m-0">

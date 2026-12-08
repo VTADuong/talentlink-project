@@ -16,6 +16,7 @@
                 <i class="bi bi-briefcase-fill text-primary me-2"></i>TalentLink Student
             </a>
             <div class="d-flex align-items-center gap-3">
+                <a th:replace="~{fragments/notification-bell :: bell}"></a>
                 <span class="badge bg-info text-dark">STUDENT</span>
                 <span class="text-light small" th:text="${currentUsername}">student01@talentlink.demo</span>
                 <form th:action="@{/logout}" method="post" class="m-0">
@@ -97,21 +98,21 @@
                 </div>
             </div>
 
-        <div class="d-flex flex-wrap gap-2 mt-2">
-            <a th:href="@{/me/profile}" class="btn btn-primary">
-                <i class="bi bi-person-vcard me-1"></i>Hồ sơ của tôi (/me/profile)
-            </a>
-            <a th:href="@{/me/profile/preview}" class="btn btn-info text-dark fw-semibold">
-                <i class="bi bi-eye-fill me-1"></i>Xem trước hồ sơ (như Đối tác thấy)
-            </a>
-            <a th:href="@{/me/interviews}" class="btn btn-success fw-semibold">
-                <i class="bi bi-calendar-event-fill me-1"></i>Lời mời &amp; Lịch phỏng vấn (/me/interviews)
-            </a>
-            <a th:href="@{/change-password}" class="btn btn-outline-primary">
-                <i class="bi bi-key me-1"></i>Đổi mật khẩu
-            </a>
-            <a th:href="@{/}" class="btn btn-outline-secondary">Về Trang chủ chung</a>
-        </div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <a th:href="@{/me/profile}" class="btn btn-primary">
+                    <i class="bi bi-person-vcard me-1"></i>Hồ sơ của tôi (/me/profile)
+                </a>
+                <a th:href="@{/me/profile/preview}" class="btn btn-info text-dark fw-semibold">
+                    <i class="bi bi-eye-fill me-1"></i>Xem trước hồ sơ (như Đối tác thấy)
+                </a>
+                <a th:href="@{/me/interviews}" class="btn btn-success fw-semibold">
+                    <i class="bi bi-calendar-event-fill me-1"></i>Lời mời &amp; Lịch phỏng vấn (/me/interviews)
+                </a>
+                <a th:href="@{/change-password}" class="btn btn-outline-primary">
+                    <i class="bi bi-key me-1"></i>Đổi mật khẩu
+                </a>
+                <a th:href="@{/}" class="btn btn-outline-secondary">Về Trang chủ chung</a>
+            </div>
     </main>
 </body>
 

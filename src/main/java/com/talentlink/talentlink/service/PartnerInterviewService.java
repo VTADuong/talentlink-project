@@ -6,6 +6,7 @@ import com.talentlink.talentlink.entity.Company;
 import com.talentlink.talentlink.entity.InterviewMode;
 import com.talentlink.talentlink.entity.InterviewRequest;
 import com.talentlink.talentlink.entity.InterviewStatus;
+import com.talentlink.talentlink.entity.NotificationType;
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.entity.ProfileApprovalStatus;
 import com.talentlink.talentlink.entity.User;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -46,6 +48,7 @@ public class PartnerInterviewService {
     private final ProfileRepository profileRepository;
     private final CompanyRepository companyRepository;
     private final AvatarService avatarService;
+    private final NotificationService notificationService;
 
     public PartnerInterviewService(
             InterviewRequestRepository interviewRequestRepository,
@@ -53,11 +56,23 @@ public class PartnerInterviewService {
             ProfileRepository profileRepository,
             CompanyRepository companyRepository,
             AvatarService avatarService) {
+        this(interviewRequestRepository, userRepository, profileRepository, companyRepository, avatarService, null);
+    }
+
+    @Autowired
+    public PartnerInterviewService(
+            InterviewRequestRepository interviewRequestRepository,
+            UserRepository userRepository,
+            ProfileRepository profileRepository,
+            CompanyRepository companyRepository,
+            AvatarService avatarService,
+            NotificationService notificationService) {
         this.interviewRequestRepository = interviewRequestRepository;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.companyRepository = companyRepository;
         this.avatarService = avatarService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -119,7 +134,16 @@ public class PartnerInterviewService {
         request.setCreatedAt(now);
         request.setUpdatedAt(now);
 
-        return interviewRequestRepository.save(request);
+        InterviewRequest saved = interviewRequestRepository.save(request);
+        if (notificationService != null) {
+            notificationService.notifyAllAdmins(
+                    NotificationType.INTERVIEW_NEW,
+                    "Yêu cầu phỏng vấn mới từ " + companyName,
+                    "Đối tác " + companyName + " vừa gửi yêu cầu phỏng vấn cho vị trí ["
+                            + request.getPositionTitle() + "]. Bấm để kiểm tra và chuyển cho sinh viên.",
+                    "/admin/interviews?status=PENDING");
+        }
+        return saved;
     }
 
     /**

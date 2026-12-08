@@ -1,6 +1,7 @@
 package com.talentlink.talentlink.service;
 
 import com.talentlink.talentlink.dto.ProfilePreviewDto;
+import com.talentlink.talentlink.entity.NotificationType;
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.entity.ProfileApprovalStatus;
 import com.talentlink.talentlink.entity.ProfileReviewLog;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -41,6 +43,7 @@ public class AdminReviewService {
     private final ProfileReviewLogRepository reviewLogRepository;
     private final ProfileWorkflowService profileWorkflowService;
     private final ProfilePreviewService profilePreviewService;
+    private final NotificationService notificationService;
 
     public AdminReviewService(
             ProfileRepository profileRepository,
@@ -48,11 +51,23 @@ public class AdminReviewService {
             ProfileReviewLogRepository reviewLogRepository,
             ProfileWorkflowService profileWorkflowService,
             ProfilePreviewService profilePreviewService) {
+        this(profileRepository, userRepository, reviewLogRepository, profileWorkflowService, profilePreviewService, null);
+    }
+
+    @Autowired
+    public AdminReviewService(
+            ProfileRepository profileRepository,
+            UserRepository userRepository,
+            ProfileReviewLogRepository reviewLogRepository,
+            ProfileWorkflowService profileWorkflowService,
+            ProfilePreviewService profilePreviewService,
+            NotificationService notificationService) {
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.reviewLogRepository = reviewLogRepository;
         this.profileWorkflowService = profileWorkflowService;
         this.profilePreviewService = profilePreviewService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -152,6 +167,14 @@ public class AdminReviewService {
         reviewLog.setReviewedAt(now);
 
         ProfileReviewLog savedLog = reviewLogRepository.save(reviewLog);
+        if (notificationService != null) {
+            notificationService.createNotification(
+                    profile.getUserId(),
+                    NotificationType.PROFILE_APPROVED,
+                    "Hồ sơ của bạn đã được duyệt Công khai",
+                    "Quản trị viên đã phê duyệt hồ sơ của bạn. Hồ sơ hiện đã hiển thị với các Đối tác tuyển dụng.",
+                    "/me/profile");
+        }
         log.info("[T4E7AAF - ADMIN DUYỆT] Admin [{}] đã DUYỆT hồ sơ #{} lúc {}.",
                 admin.getEmail(), profile.getId(), now);
         return savedLog;
@@ -195,6 +218,14 @@ public class AdminReviewService {
         reviewLog.setReviewedAt(now);
 
         ProfileReviewLog savedLog = reviewLogRepository.save(reviewLog);
+        if (notificationService != null) {
+            notificationService.createNotification(
+                    profile.getUserId(),
+                    NotificationType.PROFILE_REJECTED,
+                    "Hồ sơ của bạn đã bị từ chối",
+                    "Lý do từ chối: " + cleanReason + ". Hãy chỉnh sửa và gửi duyệt lại.",
+                    "/me/profile");
+        }
         log.info("[T4E7AAF - ADMIN TỪ CHỐI] Admin [{}] đã TỪ CHỐI hồ sơ #{} lúc {}. Lý do: {}",
                 admin.getEmail(), profile.getId(), now, cleanReason);
         return savedLog;
