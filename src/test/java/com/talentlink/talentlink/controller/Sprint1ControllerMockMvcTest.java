@@ -30,6 +30,7 @@ import com.talentlink.talentlink.dto.AddProfileSkillDto;
 import com.talentlink.talentlink.dto.CertificateDto;
 import com.talentlink.talentlink.dto.EducationDto;
 import com.talentlink.talentlink.dto.MyProfileUpdateDto;
+import com.talentlink.talentlink.dto.PartnerCompanyDto;
 import com.talentlink.talentlink.dto.ProfileCompletenessDto;
 import com.talentlink.talentlink.dto.ProfileCompletenessDto.MissingSectionItem;
 import com.talentlink.talentlink.dto.ProfilePreviewDto;
@@ -38,6 +39,7 @@ import com.talentlink.talentlink.dto.StudentRegisterDto;
 import com.talentlink.talentlink.dto.StudentRegistrationValidator;
 import com.talentlink.talentlink.dto.StudentSkillViewDto;
 import com.talentlink.talentlink.entity.Certificate;
+import com.talentlink.talentlink.entity.Company;
 import com.talentlink.talentlink.entity.Education;
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.entity.Project;
@@ -55,6 +57,7 @@ import com.talentlink.talentlink.service.CustomUserPrincipal;
 import com.talentlink.talentlink.service.EducationService;
 import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
+import com.talentlink.talentlink.service.PartnerCompanyService;
 import com.talentlink.talentlink.service.PasswordService;
 import com.talentlink.talentlink.service.ProfileCompletenessService;
 import com.talentlink.talentlink.service.ProfilePreviewService;
@@ -94,6 +97,7 @@ import org.springframework.web.context.WebApplicationContext;
                 RoleHomeController.class,
                 MyProfileController.class,
                 AdminReviewController.class,
+                PartnerCompanyController.class,
                 ErrorPageController.class
 })
 @Import({
@@ -151,8 +155,11 @@ class Sprint1ControllerMockMvcTest {
         @MockitoBean
         private ProfileWorkflowService profileWorkflowService;
 
+        @MockitoBean
+        private AdminReviewService adminReviewService;
+
     @MockitoBean
-    private AdminReviewService adminReviewService;
+    private PartnerCompanyService partnerCompanyService;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -477,24 +484,74 @@ class Sprint1ControllerMockMvcTest {
                 verify(profileWorkflowService).withdrawToPrivate("student01@talentlink.demo");
         }
 
+        @Test
+        @DisplayName("31. Quản trị duyệt hồ sơ (/admin/reviews): Chỉ ADMIN được vào hàng chờ duyệt, STUDENT bị chặn 403 (T4E7AAF)")
+        void adminReviews_RoleAccessAndQueueRendering() throws Exception {
+                when(adminReviewService.getPendingQueue(0, 8))
+                                .thenReturn(new org.springframework.data.domain.PageImpl<>(Collections.emptyList()));
+                when(adminReviewService.getUserMapForProfiles(any())).thenReturn(Collections.emptyMap());
+                when(adminReviewService.listRecentReviewLogs()).thenReturn(Collections.emptyList());
+                when(adminReviewService.countPendingProfiles()).thenReturn(0L);
+
+                mockMvc.perform(get("/admin/reviews")
+                                .with(user("admin@talentlink.demo").roles("ADMIN")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("admin/reviews"))
+                                .andExpect(content().string(containsString("Hàng chờ duyệt hồ sơ")));
+
+                mockMvc.perform(get("/admin/reviews")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isForbidden())
+                                .andExpect(forwardedUrl("/error/403"));
+        }
+
     @Test
-    @DisplayName("31. Quản trị duyệt hồ sơ (/admin/reviews): Chỉ ADMIN được vào hàng chờ duyệt, STUDENT bị chặn 403 (T4E7AAF)")
-    void adminReviews_RoleAccessAndQueueRendering() throws Exception {
-        when(adminReviewService.getPendingQueue(0, 8))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(Collections.emptyList()));
-        when(adminReviewService.getUserMapForProfiles(any())).thenReturn(Collections.emptyMap());
-        when(adminReviewService.listRecentReviewLogs()).thenReturn(Collections.emptyList());
-        when(adminReviewService.countPendingProfiles()).thenReturn(0L);
+    @DisplayName("32. Thông tin công ty Đối tác (/partner/company): Chỉ PARTNER truy cập được, validate form lỗi và STUDENT bị chặn 403 (T4E7AB0)")
+    void partnerCompany_RoleAccessAndValidation() throws Exception {
+        User partner = new User();
+        partner.setId(2L);
+        partner.setEmail("partner1@talentlink.demo");
+        partner.setFullName("Đối Tác Demo");
 
-        mockMvc.perform(get("/admin/reviews")
-                        .with(user("admin@talentlink.demo").roles("ADMIN")))
+        Company company = new Company();
+        company.setId(1L);
+        company.setUserId(2L);
+        company.setCompanyName("TalentTech Demo");
+        company.setIndustry("Phát triển phần mềm & Công nghệ thông tin");
+        company.setCompanySize("50 – 200 nhân sự");
+        company.setAddress("Hà Nội");
+        company.setDescription("Công ty công nghệ đối tác trên nền tảng TalentLink.");
+
+        when(partnerCompanyService.getCurrentPartner("partner1@talentlink.demo")).thenReturn(partner);
+        when(partnerCompanyService.getOrCreateMyCompany("partner1@talentlink.demo")).thenReturn(company);
+        when(partnerCompanyService.buildFormDto("partner1@talentlink.demo")).thenReturn(new PartnerCompanyDto());
+
+        // PARTNER truy cập /partner/company -> 200 OK
+        mockMvc.perform(get("/partner/company")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("admin/reviews"))
-                .andExpect(content().string(containsString("Hàng chờ duyệt hồ sơ")));
+                .andExpect(view().name("partner/company"))
+                .andExpect(content().string(containsString("TalentTech Demo")));
 
-        mockMvc.perform(get("/admin/reviews")
+        // STUDENT truy cập /partner/company -> 403 Forbidden
+        mockMvc.perform(get("/partner/company")
                         .with(user("student01@talentlink.demo").roles("STUDENT")))
                 .andExpect(status().isForbidden())
                 .andExpect(forwardedUrl("/error/403"));
+
+        // PARTNER gửi form thiếu tên & sai website -> trả về form kèm lỗi field
+        mockMvc.perform(post("/partner/company")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                        .with(csrf())
+                        .param("companyName", "")
+                        .param("industry", "")
+                        .param("companySize", "")
+                        .param("address", "")
+                        .param("website", "invalid-url")
+                        .param("description", "ngan"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("partner/company"))
+                .andExpect(model().attributeHasFieldErrors(
+                        "companyDto", "companyName", "industry", "companySize", "address", "website", "description"));
     }
 }

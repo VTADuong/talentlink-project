@@ -32,8 +32,10 @@
             Xin chào <strong th:text="${currentUsername}">partner1@talentlink.demo</strong>! Bạn đã đăng nhập thành công với vai trò
             <strong th:text="${roleLabel}">PARTNER</strong> và được chuyển hướng tự động về trang chủ Đối tác.
         </p>
-        <div class="d-flex gap-2 mt-2">
-            <a th:href="@{/partner/dashboard}" class="btn btn-primary">Bảng điều khiển Đối tác</a>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <a th:href="@{/partner/company}" class="btn btn-primary fw-semibold">
+                <i class="bi bi-building-fill-gear me-1"></i>Thông tin công ty (/partner/company)
+            </a>
             <a th:href="@{/change-password}" class="btn btn-outline-primary">
                 <i class="bi bi-key me-1"></i>Đổi mật khẩu
             </a>

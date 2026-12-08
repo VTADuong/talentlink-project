@@ -97,6 +97,11 @@ public class GlobalExceptionHandler {
 
         String uri = request.getRequestURI() != null ? request.getRequestURI() : "";
         log.warn("File upload size exceeded at [{}]: {}", uri, ex.getMessage());
+        if (uri.contains("/partner/company")) {
+            FlashMessageHelper.addError(redirectAttributes,
+                    "Dung lượng logo công ty vượt quá giới hạn tối đa 2MB! Vui lòng chọn ảnh nhỏ hơn 2MB.");
+            return "redirect:/partner/company";
+        }
         if (uri.contains("/avatar")) {
             FlashMessageHelper.addError(redirectAttributes,
                     "Dung lượng ảnh đại diện vượt quá giới hạn tối đa 2MB! Vui lòng chọn ảnh JPG/PNG nhỏ hơn 2MB.");

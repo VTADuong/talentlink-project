@@ -25,6 +25,9 @@ public class Company {
     @Column(name = "company_name", nullable = false, length = 150)
     private String companyName;
 
+    @Column(length = 120)
+    private String industry;
+
     @Column(name = "tax_code", length = 50)
     private String taxCode;
 
@@ -74,6 +77,14 @@ public class Company {
 
     public void setCompanyName(String companyName) {
         this.companyName = companyName;
+    }
+
+    public String getIndustry() {
+        return industry;
+    }
+
+    public void setIndustry(String industry) {
+        this.industry = industry;
     }
 
     public String getTaxCode() {
