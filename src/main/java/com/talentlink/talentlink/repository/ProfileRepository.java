@@ -2,6 +2,8 @@ package com.talentlink.talentlink.repository;
 
 import com.talentlink.talentlink.entity.Profile;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +14,10 @@ import org.springframework.stereotype.Repository;
 public interface ProfileRepository extends JpaRepository<Profile, Long> {
 
     Optional<Profile> findByUserId(Long userId);
+
+    Page<Profile> findByApprovalStatusOrderBySubmittedAtAscIdAsc(String approvalStatus, Pageable pageable);
+
+    long countByApprovalStatus(String approvalStatus);
 
     /**
      * Truy vấn gộp (LEFT JOIN FETCH + @EntityGraph) lấy toàn bộ dữ liệu Hồ sơ xem trước

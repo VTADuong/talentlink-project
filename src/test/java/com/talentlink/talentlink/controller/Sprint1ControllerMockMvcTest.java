@@ -47,6 +47,7 @@ import com.talentlink.talentlink.repository.ProfileRepository;
 import com.talentlink.talentlink.repository.ProfileSkillRepository;
 import com.talentlink.talentlink.repository.SkillRepository;
 import com.talentlink.talentlink.repository.UserRepository;
+import com.talentlink.talentlink.service.AdminReviewService;
 import com.talentlink.talentlink.service.AvatarService;
 import com.talentlink.talentlink.service.CertificateService;
 import com.talentlink.talentlink.service.CustomUserDetailsService;
@@ -92,6 +93,7 @@ import org.springframework.web.context.WebApplicationContext;
                 PasswordController.class,
                 RoleHomeController.class,
                 MyProfileController.class,
+                AdminReviewController.class,
                 ErrorPageController.class
 })
 @Import({
@@ -146,8 +148,11 @@ class Sprint1ControllerMockMvcTest {
         @MockitoBean
         private ProfileCompletenessService profileCompletenessService;
 
+        @MockitoBean
+        private ProfileWorkflowService profileWorkflowService;
+
     @MockitoBean
-    private ProfileWorkflowService profileWorkflowService;
+    private AdminReviewService adminReviewService;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -192,6 +197,7 @@ class Sprint1ControllerMockMvcTest {
                 when(projectService.listMyProjects(anyString())).thenReturn(Collections.emptyList());
                 when(certificateService.listMyCertificates(anyString())).thenReturn(Collections.emptyList());
                 when(avatarService.extractInitialFromName(any())).thenReturn("D");
+                when(adminReviewService.listReviewHistory(any())).thenReturn(Collections.emptyList());
                 when(profileCompletenessService.calculate(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
                                 .thenReturn(new ProfileCompletenessDto(
                                                 40,
@@ -451,23 +457,44 @@ class Sprint1ControllerMockMvcTest {
                                 .andExpect(content().string(containsString("+20%")));
         }
 
+        @Test
+        @DisplayName("30. Gửi duyệt & Rút về Riêng tư (/me/profile/submit-approval & withdraw-private): Chuyển hướng /me/profile thành công (T4E7AAE)")
+        void profileWorkflowEndpoints_SubmitAndWithdraw_RedirectToProfile() throws Exception {
+                mockMvc.perform(post("/me/profile/submit-approval")
+                                .with(user("student01@talentlink.demo").roles("STUDENT"))
+                                .with(csrf()))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/me/profile"));
+
+                verify(profileWorkflowService).submitForApproval("student01@talentlink.demo");
+
+                mockMvc.perform(post("/me/profile/withdraw-private")
+                                .with(user("student01@talentlink.demo").roles("STUDENT"))
+                                .with(csrf()))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/me/profile"));
+
+                verify(profileWorkflowService).withdrawToPrivate("student01@talentlink.demo");
+        }
+
     @Test
-    @DisplayName("30. Gửi duyệt & Rút về Riêng tư (/me/profile/submit-approval & withdraw-private): Chuyển hướng /me/profile thành công (T4E7AAE)")
-    void profileWorkflowEndpoints_SubmitAndWithdraw_RedirectToProfile() throws Exception {
-        mockMvc.perform(post("/me/profile/submit-approval")
-                        .with(user("student01@talentlink.demo").roles("STUDENT"))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/me/profile"));
+    @DisplayName("31. Quản trị duyệt hồ sơ (/admin/reviews): Chỉ ADMIN được vào hàng chờ duyệt, STUDENT bị chặn 403 (T4E7AAF)")
+    void adminReviews_RoleAccessAndQueueRendering() throws Exception {
+        when(adminReviewService.getPendingQueue(0, 8))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(Collections.emptyList()));
+        when(adminReviewService.getUserMapForProfiles(any())).thenReturn(Collections.emptyMap());
+        when(adminReviewService.listRecentReviewLogs()).thenReturn(Collections.emptyList());
+        when(adminReviewService.countPendingProfiles()).thenReturn(0L);
 
-        verify(profileWorkflowService).submitForApproval("student01@talentlink.demo");
+        mockMvc.perform(get("/admin/reviews")
+                        .with(user("admin@talentlink.demo").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/reviews"))
+                .andExpect(content().string(containsString("Hàng chờ duyệt hồ sơ")));
 
-        mockMvc.perform(post("/me/profile/withdraw-private")
-                        .with(user("student01@talentlink.demo").roles("STUDENT"))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/me/profile"));
-
-        verify(profileWorkflowService).withdrawToPrivate("student01@talentlink.demo");
+        mockMvc.perform(get("/admin/reviews")
+                        .with(user("student01@talentlink.demo").roles("STUDENT")))
+                .andExpect(status().isForbidden())
+                .andExpect(forwardedUrl("/error/403"));
     }
 }

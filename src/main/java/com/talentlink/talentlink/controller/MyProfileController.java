@@ -11,9 +11,11 @@ import com.talentlink.talentlink.entity.Certificate;
 import com.talentlink.talentlink.entity.Education;
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.entity.ProfileApprovalStatus;
+import com.talentlink.talentlink.entity.ProfileReviewLog;
 import com.talentlink.talentlink.entity.Project;
 import com.talentlink.talentlink.entity.Skill;
 import com.talentlink.talentlink.entity.User;
+import com.talentlink.talentlink.service.AdminReviewService;
 import com.talentlink.talentlink.service.AvatarService;
 import com.talentlink.talentlink.service.CertificateService;
 import com.talentlink.talentlink.service.EducationService;
@@ -60,6 +62,7 @@ public class MyProfileController {
     private final ProfilePreviewService profilePreviewService;
     private final ProfileCompletenessService profileCompletenessService;
     private final ProfileWorkflowService profileWorkflowService;
+    private final AdminReviewService adminReviewService;
 
     public MyProfileController(
             MyProfileService myProfileService,
@@ -70,7 +73,8 @@ public class MyProfileController {
             AvatarService avatarService,
             ProfilePreviewService profilePreviewService,
             ProfileCompletenessService profileCompletenessService,
-            ProfileWorkflowService profileWorkflowService) {
+            ProfileWorkflowService profileWorkflowService,
+            AdminReviewService adminReviewService) {
         this.myProfileService = myProfileService;
         this.educationService = educationService;
         this.mySkillService = mySkillService;
@@ -80,6 +84,7 @@ public class MyProfileController {
         this.profilePreviewService = profilePreviewService;
         this.profileCompletenessService = profileCompletenessService;
         this.profileWorkflowService = profileWorkflowService;
+        this.adminReviewService = adminReviewService;
     }
 
     @GetMapping("/profile")
@@ -513,10 +518,18 @@ public class MyProfileController {
                 && completeness.getPercentage() >= ProfileWorkflowService.MIN_COMPLETENESS_TO_SUBMIT
                 && skillCount >= ProfileWorkflowService.MIN_SKILLS_TO_SUBMIT;
 
+        List<ProfileReviewLog> reviewHistory = adminReviewService.listReviewHistory(myProfile.getId());
+        ProfileReviewLog latestRejectionLog = reviewHistory.stream()
+                .filter(logItem -> "REJECTED".equals(logItem.getDecision()))
+                .findFirst()
+                .orElse(null);
+
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("myProfile", myProfile);
         model.addAttribute("completeness", completeness);
         model.addAttribute("approvalStatus", approvalStatus);
+        model.addAttribute("reviewHistory", reviewHistory);
+        model.addAttribute("latestRejectionLog", latestRejectionLog);
         model.addAttribute("skillCount", skillCount);
         model.addAttribute("minCompletenessToSubmit", ProfileWorkflowService.MIN_COMPLETENESS_TO_SUBMIT);
         model.addAttribute("minSkillsToSubmit", ProfileWorkflowService.MIN_SKILLS_TO_SUBMIT);

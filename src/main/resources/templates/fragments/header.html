@@ -66,6 +66,11 @@
                             <i class="bi bi-tags-fill me-1"></i>Danh mục kỹ năng
                         </a>
                     </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" th:href="@{/admin/reviews}">
+                            <i class="bi bi-clipboard2-check-fill me-1"></i>Duyệt hồ sơ
+                        </a>
+                    </li>
 
                     <!-- Đổi mật khẩu cho mọi tài khoản đã đăng nhập -->
                     <li class="nav-item" sec:authorize="isAuthenticated()">

@@ -200,14 +200,43 @@
                     </div>
                 </div>
 
-                <!-- Thông báo lý do từ chối nếu hồ sơ đang ở trạng thái Bị từ chối -->
+                <!-- Thông báo lý do từ chối nếu hồ sơ đang ở trạng thái Bị từ chối (Task T4E7AAF) -->
                 <div th:if="${approvalStatus != null and approvalStatus.name() == 'REJECTED'}"
                      class="alert alert-danger py-2 px-3 mt-2 mb-0 small">
-                    <i class="bi bi-exclamation-circle-fill me-1"></i>
-                    <strong>Hồ sơ bị từ chối:</strong>
-                    <span th:text="${myProfile != null and myProfile.rejectionReason != null and !#strings.isEmpty(myProfile.rejectionReason) ? myProfile.rejectionReason : 'Vui lòng rà soát lại thông tin hồ sơ, cập nhật đầy đủ rồi bấm Gửi duyệt lại.'}">
-                        Lý do từ chối
-                    </span>
+                    <div class="fw-bold mb-1">
+                        <i class="bi bi-exclamation-circle-fill me-1"></i>
+                        Hồ sơ của bạn đã bị Quản trị viên từ chối — Hãy chỉnh sửa và bấm "Sửa xong — Gửi duyệt lại":
+                    </div>
+                    <div>
+                        <strong>Lý do từ chối:</strong>
+                        <span th:text="${myProfile != null and myProfile.rejectionReason != null and !#strings.isEmpty(myProfile.rejectionReason) ? myProfile.rejectionReason : (latestRejectionLog != null ? latestRejectionLog.reason : 'Vui lòng rà soát lại thông tin hồ sơ, cập nhật đầy đủ rồi bấm Gửi duyệt lại.')}">
+                            Lý do từ chối
+                        </span>
+                    </div>
+                    <div class="text-muted mt-1" style="font-size: 0.78rem;" th:if="${latestRejectionLog != null}">
+                        Người duyệt: <strong th:text="${latestRejectionLog.reviewerName}">Admin</strong>
+                        • Thời gian: <span th:text="${#temporals.format(latestRejectionLog.reviewedAt, 'dd/MM/yyyy HH:mm')}">08/12/2026</span>
+                    </div>
+                </div>
+
+                <!-- Lịch sử duyệt hồ sơ của sinh viên (Ai duyệt, lúc nào, kết quả, lý do) -->
+                <div th:if="${reviewHistory != null and !#lists.isEmpty(reviewHistory)}" class="mt-3 pt-2 border-top">
+                    <div class="small fw-semibold text-secondary mb-2">
+                        <i class="bi bi-clock-history me-1"></i>Lịch sử duyệt hồ sơ của bạn:
+                    </div>
+                    <div class="d-flex flex-column gap-1">
+                        <div th:each="rev : ${reviewHistory}"
+                             class="d-flex justify-content-between align-items-start flex-wrap gap-2 bg-light rounded px-3 py-2 small">
+                            <div>
+                                <span th:if="${rev.decision == 'APPROVED'}" class="badge bg-success me-1">Đã duyệt</span>
+                                <span th:if="${rev.decision == 'REJECTED'}" class="badge bg-danger me-1">Bị từ chối</span>
+                                <strong th:text="${rev.reviewerName}">Admin</strong>:
+                                <span th:text="${rev.reason}">Ghi chú / lý do</span>
+                            </div>
+                            <span class="text-muted text-nowrap" style="font-size: 0.78rem;"
+                                  th:text="${#temporals.format(rev.reviewedAt, 'dd/MM/yyyy HH:mm')}">08/12/2026</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
