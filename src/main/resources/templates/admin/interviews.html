@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xử lý Yêu cầu phỏng vấn (/admin/interviews) — TalentLink Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/admin/dashboard}">
+            <i class="bi bi-shield-lock-fill text-danger me-2"></i>TalentLink Admin
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" th:href="@{/admin/dashboard}">Bảng điều khiển</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/admin/users}">Tài khoản</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/admin/skills}">Kỹ năng</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/admin/reviews}">Duyệt hồ sơ</a></li>
+                <li class="nav-item">
+                    <a class="nav-link active fw-semibold" th:href="@{/admin/interviews}">
+                        <i class="bi bi-calendar2-check-fill text-warning me-1"></i>Yêu cầu phỏng vấn
+                        <span class="badge bg-warning text-dark ms-1" th:text="${pendingCount != null ? pendingCount : 0}">0</span>
+                    </a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center gap-3">
+                <a th:replace="~{fragments/notification-bell :: bell}"></a>
+                <span class="badge bg-danger">ADMIN</span>
+                <span class="text-light small" th:text="${currentAdminEmail}">admin@talentlink.demo</span>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4 flex-grow-1">
+
+    <!-- Flash -->
+    <div th:if="${successMessage != null}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}">Thành công</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${warningMessage != null}" class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i><span th:text="${warningMessage}">Cảnh báo</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}">Lỗi</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="mb-3">
+        <h4 class="fw-bold text-dark mb-1">
+            <i class="bi bi-calendar2-check-fill text-primary me-2"></i>Điều phối &amp; Xử lý Yêu cầu phỏng vấn (/admin/interviews)
+        </h4>
+        <div class="small text-muted">
+            Luồng xử lý: <code>Đã gửi (PENDING)</code> &rarr; <code>Đã chuyển cho sinh viên (FORWARDED)</code> &rarr;
+            <code>Chấp nhận &amp; Chốt lịch hẹn (ACCEPTED)</code> / <code>Từ chối có lý do (DECLINED)</code>.
+            Quản trị viên có thể hủy yêu cầu khi cần thiết.
+        </div>
+    </div>
+
+    <!-- Bộ lọc trạng thái -->
+    <ul class="nav nav-pills gap-2 mb-4 flex-wrap">
+        <li class="nav-item">
+            <a class="nav-link py-1 px-3 small fw-semibold"
+               th:classappend="${statusFilter == 'ALL'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/interviews(status='ALL')}">
+                Tất cả (<span th:text="${totalCount != null ? totalCount : 0}">0</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link py-1 px-3 small fw-semibold"
+               th:classappend="${statusFilter == 'PENDING'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/interviews(status='PENDING')}">
+                Đã gửi — Chờ chuyển (<span th:text="${pendingCount != null ? pendingCount : 0}">0</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link py-1 px-3 small fw-semibold"
+               th:classappend="${statusFilter == 'FORWARDED'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/interviews(status='FORWARDED')}">
+                Đã chuyển sinh viên (<span th:text="${forwardedCount != null ? forwardedCount : 0}">0</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link py-1 px-3 small fw-semibold"
+               th:classappend="${statusFilter == 'ACCEPTED'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/interviews(status='ACCEPTED')}">
+                Đã chốt lịch hẹn (<span th:text="${acceptedCount != null ? acceptedCount : 0}">0</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link py-1 px-3 small fw-semibold"
+               th:classappend="${statusFilter == 'DECLINED'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/interviews(status='DECLINED')}">
+                Đã từ chối (<span th:text="${declinedCount != null ? declinedCount : 0}">0</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link py-1 px-3 small fw-semibold"
+               th:classappend="${statusFilter == 'CANCELLED'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/interviews(status='CANCELLED')}">
+                Đã hủy (<span th:text="${cancelledCount != null ? cancelledCount : 0}">0</span>)
+            </a>
+        </li>
+    </ul>
+
+    <!-- Trạng thái rỗng -->
+    <div th:if="${interviewPage == null or interviewPage.isEmpty()}"
+         class="card border-0 shadow-sm p-5 text-center text-muted">
+        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+        <div class="fw-semibold text-dark">Không có yêu cầu phỏng vấn nào ở trạng thái này.</div>
+    </div>
+
+    <!-- Danh sách yêu cầu -->
+    <div th:if="${interviewPage != null and !interviewPage.isEmpty()}" class="row g-3">
+        <div th:each="req : ${interviewPage.content}" class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="badge bg-dark">#<span th:text="${req.requestId}">1</span></span>
+                                <h5 class="fw-bold text-dark mb-0" th:text="${req.positionTitle}">Java Backend Fresher</h5>
+                                <span class="badge px-3 py-1" th:classappend="${' ' + req.statusBadgeClass}"
+                                      th:text="${req.statusLabel}">Đã gửi</span>
+                            </div>
+                            <div class="small text-secondary mt-1">
+                                <strong>Đối tác:</strong> <span th:text="${req.companyName}">Công ty</span>
+                                (<span th:text="${req.partnerName}">HR</span>)
+                                &nbsp;&rarr;&nbsp;
+                                <strong>Ứng viên:</strong> <span class="text-primary fw-semibold" th:text="${req.candidateFullName}">Sinh Viên</span>
+                            </div>
+                        </div>
+                        <span class="small text-muted">
+                            Gửi lúc: <span th:text="${req.createdAt != null ? #temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm') : ''}">08/12/2026</span>
+                        </span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-3 small text-secondary mb-2">
+                        <span><strong>Hình thức:</strong> <span th:text="${req.interviewModeLabel}">Online</span></span>
+                        <span><strong>Thời gian đề xuất:</strong>
+                            <span th:text="${req.proposedTime != null ? #temporals.format(req.proposedTime, 'dd/MM/yyyy HH:mm') : ''}">20/12/2026 10:00</span>
+                        </span>
+                    </div>
+
+                    <!-- Lịch hẹn đã chốt -->
+                    <div th:if="${req.scheduledAt != null}" class="alert alert-success py-2 px-3 small mb-2">
+                        <i class="bi bi-calendar-check-fill me-1"></i>
+                        <strong>Lịch hẹn đã chốt:</strong>
+                        <span th:text="${#temporals.format(req.scheduledAt, 'dd/MM/yyyy HH:mm')}">20/12/2026 10:00</span>
+                        • <span th:text="${req.interviewModeLabel}">Online</span>
+                    </div>
+
+                    <div th:if="${req.note != null and !#strings.isEmpty(req.note)}" class="bg-light rounded p-2 px-3 border small mb-2">
+                        <strong>Ghi chú từ Đối tác:</strong> <span th:text="${req.note}">Note</span>
+                    </div>
+                    <div th:if="${req.adminNote != null and !#strings.isEmpty(req.adminNote)}" class="bg-warning-subtle rounded p-2 px-3 border small mb-2">
+                        <strong>Ghi chú / Lý do của Admin:</strong> <span th:text="${req.adminNote}">Admin note</span>
+                    </div>
+                    <div th:if="${req.studentResponseNote != null and !#strings.isEmpty(req.studentResponseNote)}" class="bg-info-subtle rounded p-2 px-3 border small mb-2">
+                        <strong>Phản hồi / Lý do của Sinh viên:</strong> <span th:text="${req.studentResponseNote}">Student note</span>
+                    </div>
+
+                    <!-- Hành động của Admin -->
+                    <div class="border-top pt-3 mt-3 d-flex flex-wrap gap-3 align-items-center"
+                         th:if="${req.status == 'PENDING' or req.status == 'FORWARDED' or req.status == 'ACCEPTED'}">
+                        <!-- Chuyển cho sinh viên (chỉ khi đang PENDING) -->
+                        <form th:if="${req.status == 'PENDING'}"
+                              th:action="@{/admin/interviews/{id}/forward(id=${req.requestId})}"
+                              method="post" class="d-flex gap-2 flex-grow-1 m-0">
+                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="text" name="adminNote" maxlength="1000"
+                                   class="form-control form-control-sm"
+                                   placeholder="Ghi chú kèm khi chuyển cho sinh viên (tùy chọn)...">
+                            <button type="submit" class="btn btn-primary btn-sm fw-semibold text-nowrap">
+                                <i class="bi bi-send-check-fill me-1"></i>Chuyển cho sinh viên
+                            </button>
+                        </form>
+
+                        <!-- Admin hủy khi cần -->
+                        <form th:action="@{/admin/interviews/{id}/cancel(id=${req.requestId})}"
+                              method="post" class="d-flex gap-2 flex-grow-1 m-0"
+                              onsubmit="return confirm('Xác nhận hủy yêu cầu phỏng vấn này?');">
+                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <input type="text" name="cancelReason" maxlength="1000"
+                                   class="form-control form-control-sm"
+                                   placeholder="Lý do hủy yêu cầu (tùy chọn)...">
+                            <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold text-nowrap">
+                                <i class="bi bi-x-octagon-fill me-1"></i>Hủy yêu cầu
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phân trang -->
+    <nav th:if="${interviewPage != null and interviewPage.totalPages > 1}" class="mt-4">
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item" th:classappend="${interviewPage.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/interviews(status=${statusFilter}, page=${interviewPage.number - 1}, size=${interviewPage.size})}">&laquo; Trước</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, interviewPage.totalPages - 1)}"
+                th:classappend="${i == interviewPage.number} ? 'active'">
+                <a class="page-link" th:href="@{/admin/interviews(status=${statusFilter}, page=${i}, size=${interviewPage.size})}" th:text="${i + 1}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${interviewPage.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/interviews(status=${statusFilter}, page=${interviewPage.number + 1}, size=${interviewPage.size})}">Sau &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
