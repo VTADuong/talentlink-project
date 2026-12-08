@@ -35,6 +35,7 @@ import com.talentlink.talentlink.dto.ProfileCompletenessDto;
 import com.talentlink.talentlink.dto.ProfileCompletenessDto.MissingSectionItem;
 import com.talentlink.talentlink.dto.ProfilePreviewDto;
 import com.talentlink.talentlink.dto.ProjectDto;
+import com.talentlink.talentlink.dto.ShortlistCardDto;
 import com.talentlink.talentlink.dto.StudentRegisterDto;
 import com.talentlink.talentlink.dto.StudentRegistrationValidator;
 import com.talentlink.talentlink.dto.StudentSkillViewDto;
@@ -42,8 +43,12 @@ import com.talentlink.talentlink.entity.Certificate;
 import com.talentlink.talentlink.entity.Company;
 import com.talentlink.talentlink.entity.Education;
 import com.talentlink.talentlink.entity.Profile;
+import com.talentlink.talentlink.entity.ProfileView;
 import com.talentlink.talentlink.entity.Project;
+import com.talentlink.talentlink.entity.ShortlistItem;
 import com.talentlink.talentlink.entity.User;
+import com.talentlink.talentlink.exception.BusinessException;
+import com.talentlink.talentlink.exception.ResourceNotFoundException;
 import com.talentlink.talentlink.repository.EducationRepository;
 import com.talentlink.talentlink.repository.ProfileRepository;
 import com.talentlink.talentlink.repository.ProfileSkillRepository;
@@ -59,16 +64,20 @@ import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
 import com.talentlink.talentlink.service.PartnerCandidateSearchService;
 import com.talentlink.talentlink.service.PartnerCompanyService;
+import com.talentlink.talentlink.service.PartnerShortlistService;
 import com.talentlink.talentlink.service.PasswordService;
 import com.talentlink.talentlink.service.ProfileCompletenessService;
 import com.talentlink.talentlink.service.ProfilePreviewService;
+import com.talentlink.talentlink.service.ProfileViewService;
 import com.talentlink.talentlink.service.ProfileWorkflowService;
 import com.talentlink.talentlink.service.ProjectService;
 import com.talentlink.talentlink.service.StudentRegistrationService;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -100,6 +109,7 @@ import org.springframework.web.context.WebApplicationContext;
                 AdminReviewController.class,
                 PartnerCompanyController.class,
                 PartnerCandidateController.class,
+                PartnerShortlistController.class,
                 ErrorPageController.class
 })
 @Import({
@@ -163,11 +173,17 @@ class Sprint1ControllerMockMvcTest {
         @MockitoBean
         private PartnerCompanyService partnerCompanyService;
 
+        @MockitoBean
+        private PartnerCandidateSearchService partnerCandidateSearchService;
+
     @MockitoBean
-    private PartnerCandidateSearchService partnerCandidateSearchService;
+    private PartnerShortlistService partnerShortlistService;
 
     @MockitoBean
     private UserRepository userRepository;
+
+        @MockitoBean
+        private UserRepository userRepository;
 
         @MockitoBean
         private ProfileRepository profileRepository;
@@ -210,6 +226,12 @@ class Sprint1ControllerMockMvcTest {
                 when(certificateService.listMyCertificates(anyString())).thenReturn(Collections.emptyList());
                 when(avatarService.extractInitialFromName(any())).thenReturn("D");
                 when(adminReviewService.listReviewHistory(any())).thenReturn(Collections.emptyList());
+                when(partnerShortlistService.getShortlistMapForProfiles(anyString(), any())).thenReturn(Collections.emptyMap());
+                when(partnerShortlistService.findShortlistItem(anyString(), any())).thenReturn(Optional.empty());
+                when(partnerShortlistService.countMyShortlist(anyString())).thenReturn(0L);
+                when(profileViewService.countTotalViews(any())).thenReturn(0L);
+                when(profileViewService.countUniquePartners(any())).thenReturn(0L);
+                when(profileViewService.listRecentViews(any())).thenReturn(Collections.emptyList());
                 when(profileCompletenessService.calculate(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
                                 .thenReturn(new ProfileCompletenessDto(
                                                 40,
@@ -562,29 +584,177 @@ class Sprint1ControllerMockMvcTest {
                                                 "website", "description"));
         }
 
+        @Test
+        @DisplayName("33. Trang tìm ứng viên (/partner/candidates): Giữ bộ lọc nhiều kỹ năng/mức/từ khóa trên URL (GET) và chỉ cho PARTNER truy cập (T4E7AB1)")
+        void partnerCandidatesSearch_GetQueryParamsPreservedAndRoleProtected() throws Exception {
+                when(partnerCandidateSearchService.searchPublicCandidates(any()))
+                                .thenReturn(new org.springframework.data.domain.PageImpl<>(Collections.emptyList()));
+                when(partnerCandidateSearchService.listFilterableSkills()).thenReturn(Collections.emptyList());
+
+                mockMvc.perform(get("/partner/candidates")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                                .param("keyword", "Java")
+                                .param("location", "Hà Nội")
+                                .param("skillIds", "1", "3")
+                                .param("minLevel", "3")
+                                .param("sortBy", "completeness")
+                                .param("page", "0"))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("partner/candidates"))
+                                .andExpect(content().string(containsString("Java")))
+                                .andExpect(content().string(containsString("Hà Nội")));
+
+                mockMvc.perform(get("/partner/candidates")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isForbidden())
+                                .andExpect(forwardedUrl("/error/403"));
+        }
+
+        @Test
+        @DisplayName("34. Chi tiết ứng viên cho Đối tác (/partner/candidates/{id}): Công khai ẩn Email/SĐT & ghi profile_views; không công khai trả 404 (T4E7AB2)")
+        void partnerCandidateDetail_PublicLogsViewAndHidesContact_NonPublicReturns404() throws Exception {
+                ProfilePreviewDto publicPreview = new ProfilePreviewDto(
+                                10L,
+                                "Nguyễn Văn Công Khai",
+                                null,
+                                "K",
+                                LocalDate.of(2004, 5, 10),
+                                "Java Backend Fresher",
+                                "Hà Nội",
+                                "Đam mê Spring Boot và hệ thống phân tán.",
+                                1,
+                                "PUBLIC",
+                                true,
+                                "APPROVED",
+                                Collections.emptyList(),
+                                Map.of("Backend",
+                                                List.of(new StudentSkillViewDto(1L, 2L, "Spring Boot", "Backend", 4,
+                                                                "Thành thạo", "Tốt"))),
+                                Collections.emptyList(),
+                                Collections.emptyList());
+
+                when(partnerCandidateSearchService.getPublicCandidateDetail(10L)).thenReturn(publicPreview);
+                when(partnerCandidateSearchService.getPublicCandidateDetail(99L))
+                                .thenThrow(new ResourceNotFoundException("Hồ sơ ứng viên công khai", 99L));
+
+                // 1. Đối tác xem hồ sơ Công khai -> 200 OK, hiển thị chi tiết, ẩn Email & SĐT,
+                // và ghi nhận lượt xem vào profile_views
+                mockMvc.perform(get("/partner/candidates/10")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("partner/candidate-detail"))
+                                .andExpect(content().string(containsString("Nguyễn Văn Công Khai")))
+                                .andExpect(content().string(containsString("Spring Boot")))
+                                .andExpect(content().string(containsString("Email: Ẩn")))
+                                .andExpect(content().string(containsString("Số điện thoại: Ẩn")))
+                                .andExpect(content().string(not(containsString("student01@talentlink.demo"))))
+                                .andExpect(content().string(not(containsString("0987654321"))));
+
+                verify(profileViewService).recordPartnerView(10L, "partner1@talentlink.demo");
+
+                // 2. Đối tác mở hồ sơ KHÔNG công khai -> 404 Not Found và tuyệt đối KHÔNG ghi
+                // lượt xem
+                mockMvc.perform(get("/partner/candidates/99")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER")))
+                                .andExpect(status().isNotFound())
+                                .andExpect(view().name("error/404"));
+
+                verify(profileViewService, never()).recordPartnerView(99L, "partner1@talentlink.demo");
+        }
+
+        @Test
+        @DisplayName("35. Sinh viên thấy số lượt Đối tác đã xem hồ sơ của mình trên /me/profile (T4E7AB2)")
+        void studentProfile_DisplaysPartnerViewCountAndRecentViews() throws Exception {
+                ProfileView recentView = new ProfileView();
+                recentView.setId(1L);
+                recentView.setProfileId(1L);
+                recentView.setPartnerUserId(2L);
+                recentView.setPartnerName("Trần Tuyển Dụng");
+                recentView.setCompanyName("Rikkei Software");
+                recentView.setViewedAt(LocalDateTime.of(2026, 12, 8, 17, 30));
+
+                when(profileViewService.countTotalViews(1L)).thenReturn(5L);
+                when(profileViewService.countUniquePartners(1L)).thenReturn(2L);
+                when(profileViewService.listRecentViews(1L)).thenReturn(List.of(recentView));
+
+                mockMvc.perform(get("/me/profile")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("me/profile"))
+                                .andExpect(model().attribute("profileViewCount", 5L))
+                                .andExpect(model().attribute("uniquePartnerViewCount", 2L))
+                                .andExpect(content().string(containsString("Lượt Đối tác đã xem hồ sơ của bạn")))
+                                .andExpect(content().string(containsString("Rikkei Software")));
+        }
+
     @Test
-    @DisplayName("33. Trang tìm ứng viên (/partner/candidates): Giữ bộ lọc nhiều kỹ năng/mức/từ khóa trên URL (GET) và chỉ cho PARTNER truy cập (T4E7AB1)")
-    void partnerCandidatesSearch_GetQueryParamsPreservedAndRoleProtected() throws Exception {
-        when(partnerCandidateSearchService.searchPublicCandidates(any()))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(Collections.emptyList()));
-        when(partnerCandidateSearchService.listFilterableSkills()).thenReturn(Collections.emptyList());
+    @DisplayName("34. Trang Shortlist của tôi (/partner/shortlist): Phân trang cho PARTNER và chặn STUDENT 403 (T4E7AB3)")
+    void partnerShortlistPage_PaginatedForPartnerAndForbiddenForStudent() throws Exception {
+        ShortlistCardDto card = new ShortlistCardDto(
+                1L, 10L, "Nguyễn Văn Tiềm Năng", null, "N",
+                "Java Backend Fresher", "Hà Nội", 90, true,
+                "Phỏng vấn vòng kỹ thuật",
+                LocalDateTime.of(2026, 12, 8, 18, 15),
+                LocalDateTime.of(2026, 12, 8, 18, 15),
+                Collections.emptyList());
 
-        mockMvc.perform(get("/partner/candidates")
-                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
-                        .param("keyword", "Java")
-                        .param("location", "Hà Nội")
-                        .param("skillIds", "1", "3")
-                        .param("minLevel", "3")
-                        .param("sortBy", "completeness")
-                        .param("page", "0"))
+        when(partnerShortlistService.getMyShortlistPage("partner1@talentlink.demo", 0, 6))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(card)));
+
+        mockMvc.perform(get("/partner/shortlist")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("partner/candidates"))
-                .andExpect(content().string(containsString("Java")))
-                .andExpect(content().string(containsString("Hà Nội")));
+                .andExpect(view().name("partner/shortlist"))
+                .andExpect(content().string(containsString("Nguyễn Văn Tiềm Năng")))
+                .andExpect(content().string(containsString("Phỏng vấn vòng kỹ thuật")));
 
-        mockMvc.perform(get("/partner/candidates")
+        mockMvc.perform(get("/partner/shortlist")
                         .with(user("student01@talentlink.demo").roles("STUDENT")))
                 .andExpect(status().isForbidden())
                 .andExpect(forwardedUrl("/error/403"));
+    }
+
+    @Test
+    @DisplayName("35. Thêm/bỏ Shortlist kèm ghi chú riêng & chặn thêm trùng, giữ nguyên redirectUrl (T4E7AB3)")
+    void partnerShortlistActions_AddDuplicateRemove_RedirectsCleanly() throws Exception {
+        ShortlistItem saved = new ShortlistItem();
+        saved.setId(1L);
+        saved.setProfileId(10L);
+        saved.setPrivateNote("Ưu tiên Java");
+
+        when(partnerShortlistService.addToShortlist("partner1@talentlink.demo", 10L, "Ưu tiên Java"))
+                .thenReturn(saved);
+        when(partnerShortlistService.addToShortlist("partner1@talentlink.demo", 11L, "Trùng"))
+                .thenThrow(new BusinessException("Ứng viên này đã có trong danh sách Shortlist của bạn! Không thể thêm trùng."));
+
+        // 1. Thêm hợp lệ từ trang tìm kiếm -> redirect về đúng trang kèm query params
+        mockMvc.perform(post("/partner/shortlist/add")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                        .with(csrf())
+                        .param("profileId", "10")
+                        .param("privateNote", "Ưu tiên Java")
+                        .param("redirectUrl", "/partner/candidates?keyword=Java"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/partner/candidates?keyword=Java"));
+
+        // 2. Thêm trùng -> bắt BusinessException, flash cảnh báo và redirect sạch
+        mockMvc.perform(post("/partner/shortlist/add")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                        .with(csrf())
+                        .param("profileId", "11")
+                        .param("privateNote", "Trùng")
+                        .param("redirectUrl", "/partner/candidates/11"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/partner/candidates/11"));
+
+        // 3. Bỏ ứng viên khỏi Shortlist
+        mockMvc.perform(post("/partner/shortlist/10/remove")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                        .with(csrf())
+                        .param("redirectUrl", "/partner/shortlist?page=0&size=6"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/partner/shortlist?page=0&size=6"));
+
+        verify(partnerShortlistService).removeFromShortlist("partner1@talentlink.demo", 10L);
     }
 }

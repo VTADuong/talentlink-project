@@ -26,6 +26,13 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" th:href="@{/partner/shortlist}">
+                        <i class="bi bi-bookmark-star-fill text-warning me-1"></i>Shortlist của tôi
+                        <span class="badge bg-warning text-dark ms-1"
+                              th:text="${shortlistTotalCount != null ? shortlistTotalCount : 0}">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" th:href="@{/partner/company}">Thông tin công ty</a>
                 </li>
                 <li class="nav-item">
@@ -47,6 +54,23 @@
 </nav>
 
 <main class="container py-4 flex-grow-1">
+
+    <!-- Thông báo Flash (Shortlist) -->
+    <div th:if="${successMessage != null}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <span th:text="${successMessage}">Thao tác thành công!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${warningMessage != null}" class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>
+        <span th:text="${warningMessage}">Cảnh báo!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span th:text="${errorMessage}">Đã xảy ra lỗi!</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
 
     <!-- Tiêu đề & Nút chia sẻ link lọc -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -257,11 +281,56 @@
                                         </span>
                                     </div>
 
-                                    <div class="text-end">
-                                        <a th:href="@{/partner/candidates/{id}(id=${c.profileId}, backUrl=${currentListUrl})}"
-                                           class="btn btn-primary btn-sm fw-semibold">
-                                            <i class="bi bi-person-vcard me-1"></i>Xem chi tiết hồ sơ
-                                        </a>
+                                    <!-- Thao tác Shortlist kèm ghi chú riêng & Xem chi tiết (Task T4E7AB3) -->
+                                    <div class="border-top pt-3 mt-2">
+                                        <!-- Trường hợp ĐÃ nằm trong Shortlist -->
+                                        <div th:if="${shortlistedMap != null and shortlistedMap.containsKey(c.profileId)}"
+                                             class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <div class="small">
+                                                <span class="badge bg-warning text-dark me-1">
+                                                    <i class="bi bi-bookmark-check-fill me-1"></i>Đã lưu vào Shortlist
+                                                </span>
+                                                <span class="text-muted"
+                                                      th:if="${shortlistedMap.get(c.profileId).privateNote != null and !#strings.isEmpty(shortlistedMap.get(c.profileId).privateNote)}">
+                                                    Ghi chú: <em th:text="${shortlistedMap.get(c.profileId).privateNote}">Ghi chú riêng</em>
+                                                </span>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <form th:action="@{/partner/shortlist/{id}/remove(id=${c.profileId})}"
+                                                      method="post" class="m-0">
+                                                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                                    <input type="hidden" name="redirectUrl" th:value="${currentListUrl}"/>
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                        <i class="bi bi-bookmark-x me-1"></i>Bỏ Shortlist
+                                                    </button>
+                                                </form>
+                                                <a th:href="@{/partner/candidates/{id}(id=${c.profileId}, backUrl=${currentListUrl})}"
+                                                   class="btn btn-primary btn-sm fw-semibold">
+                                                    <i class="bi bi-person-vcard me-1"></i>Xem chi tiết hồ sơ
+                                                </a>
+                                            </div>
+                                        </div>
+
+                                        <!-- Trường hợp CHƯA nằm trong Shortlist -->
+                                        <div th:if="${shortlistedMap == null or !shortlistedMap.containsKey(c.profileId)}"
+                                             class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <form th:action="@{/partner/shortlist/add}" method="post"
+                                                  class="d-flex align-items-center gap-2 flex-grow-1 m-0">
+                                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                                <input type="hidden" name="profileId" th:value="${c.profileId}"/>
+                                                <input type="hidden" name="redirectUrl" th:value="${currentListUrl}"/>
+                                                <input type="text" name="privateNote" maxlength="1000"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Ghi chú riêng (tùy chọn)...">
+                                                <button type="submit" class="btn btn-outline-warning text-dark btn-sm fw-semibold text-nowrap">
+                                                    <i class="bi bi-bookmark-plus-fill me-1"></i>Thêm Shortlist
+                                                </button>
+                                            </form>
+                                            <a th:href="@{/partner/candidates/{id}(id=${c.profileId}, backUrl=${currentListUrl})}"
+                                               class="btn btn-primary btn-sm fw-semibold text-nowrap">
+                                                <i class="bi bi-person-vcard me-1"></i>Xem chi tiết hồ sơ
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
