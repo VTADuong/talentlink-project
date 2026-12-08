@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<header th:fragment="header">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+        <div class="container">
+            <!-- Logo & Brand -->
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" th:href="@{/}">
+                <span class="badge bg-primary rounded-2 p-2">
+                    <i class="bi bi-briefcase-fill"></i>
+                </span>
+                <span>TalentLink</span>
+            </a>
+
+            <!-- Mobile Hamburger Button -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#talentlinkNavbar" aria-controls="talentlinkNavbar"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Navigation Links by Role (Đã đồng bộ STUDENT, PARTNER, ADMIN theo Review 27/11 - T4E7AAB) -->
+            <div class="collapse navbar-collapse" id="talentlinkNavbar">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <!-- Menu chung cho tất cả người dùng -->
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">
+                            <i class="bi bi-house-door me-1"></i>Trang chủ
+                        </a>
+                    </li>
+
+                    <!-- Menu dành cho SINH VIÊN (ROLE_STUDENT) -->
+                    <li class="nav-item" sec:authorize="hasRole('STUDENT')">
+                        <a class="nav-link" th:href="@{/me/dashboard}">
+                            <i class="bi bi-speedometer2 me-1"></i>Bảng điều khiển
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('STUDENT')">
+                        <a class="nav-link" th:href="@{/me/profile}">
+                            <i class="bi bi-person-vcard-fill me-1"></i>Hồ sơ của tôi
+                        </a>
+                    </li>
+
+                    <!-- Menu dành cho ĐỐI TÁC TUYỂN DỤNG (ROLE_PARTNER) -->
+                    <li class="nav-item" sec:authorize="hasRole('PARTNER')">
+                        <a class="nav-link" th:href="@{/partner/dashboard}">
+                            <i class="bi bi-building-check me-1"></i>Bảng điều khiển Đối tác
+                        </a>
+                    </li>
+
+                    <!-- Menu dành cho QUẢN TRỊ VIÊN (ROLE_ADMIN) -->
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" th:href="@{/admin/dashboard}">
+                            <i class="bi bi-speedometer2 me-1"></i>Bảng điều khiển Admin
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" th:href="@{/admin/users}">
+                            <i class="bi bi-people-fill me-1"></i>Quản trị tài khoản
+                        </a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                        <a class="nav-link" th:href="@{/admin/skills}">
+                            <i class="bi bi-tags-fill me-1"></i>Danh mục kỹ năng
+                        </a>
+                    </li>
+
+                    <!-- Đổi mật khẩu cho mọi tài khoản đã đăng nhập -->
+                    <li class="nav-item" sec:authorize="isAuthenticated()">
+                        <a class="nav-link" th:href="@{/change-password}">
+                            <i class="bi bi-key-fill me-1"></i>Đổi mật khẩu
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Khu vực bên phải: Tên người dùng / Đăng nhập / Đăng xuất -->
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Khi CHƯA đăng nhập -->
+                    <div sec:authorize="isAnonymous()" class="d-flex gap-2">
+                        <a class="btn btn-outline-light btn-sm px-3" th:href="@{/login}">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
+                        </a>
+                        <a class="btn btn-primary btn-sm px-3" th:href="@{/register}">
+                            <i class="bi bi-person-plus me-1"></i>Đăng ký sinh viên
+                        </a>
+                    </div>
+
+                    <!-- Khi ĐÃ đăng nhập -->
+                    <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-3">
+                        <!-- Nhãn vai trò & Tên người dùng -->
+                        <div class="text-light small d-flex align-items-center gap-2">
+                            <span class="badge bg-info text-dark" sec:authorize="hasRole('STUDENT')">STUDENT</span>
+                            <span class="badge bg-warning text-dark" sec:authorize="hasRole('PARTNER')">PARTNER</span>
+                            <span class="badge bg-danger" sec:authorize="hasRole('ADMIN')">ADMIN</span>
+                            <span class="fw-semibold">
+                                <i class="bi bi-person-circle me-1"></i>
+                                <span sec:authentication="name">user@talentlink.demo</span>
+                            </span>
+                        </div>
+
+                        <!-- Form Đăng xuất (POST kèm CSRF token của Spring Security) -->
+                        <form th:action="@{/logout}" method="post" class="m-0">
+                            <input type="hidden" th:if="${_csrf != null}"
+                                   th:name="${_csrf.parameterName}"
+                                   th:value="${_csrf.token}"/>
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+</body>
+</html>
