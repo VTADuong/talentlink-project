@@ -4,9 +4,11 @@ import com.talentlink.talentlink.dto.AddProfileSkillDto;
 import com.talentlink.talentlink.dto.CertificateDto;
 import com.talentlink.talentlink.dto.EducationDto;
 import com.talentlink.talentlink.dto.MyProfileUpdateDto;
+import com.talentlink.talentlink.dto.ProfileCompletenessDto;
 import com.talentlink.talentlink.dto.ProfilePreviewDto;
 import com.talentlink.talentlink.dto.ProjectDto;
 import com.talentlink.talentlink.entity.Certificate;
+import com.talentlink.talentlink.entity.Education;
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.entity.Project;
 import com.talentlink.talentlink.entity.Skill;
@@ -16,12 +18,14 @@ import com.talentlink.talentlink.service.CertificateService;
 import com.talentlink.talentlink.service.EducationService;
 import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
+import com.talentlink.talentlink.service.ProfileCompletenessService;
 import com.talentlink.talentlink.service.ProfilePreviewService;
 import com.talentlink.talentlink.service.ProjectService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -52,6 +56,7 @@ public class MyProfileController {
     private final CertificateService certificateService;
     private final AvatarService avatarService;
     private final ProfilePreviewService profilePreviewService;
+    private final ProfileCompletenessService profileCompletenessService;
 
     public MyProfileController(
             MyProfileService myProfileService,
@@ -60,7 +65,8 @@ public class MyProfileController {
             ProjectService projectService,
             CertificateService certificateService,
             AvatarService avatarService,
-            ProfilePreviewService profilePreviewService) {
+            ProfilePreviewService profilePreviewService,
+            ProfileCompletenessService profileCompletenessService) {
         this.myProfileService = myProfileService;
         this.educationService = educationService;
         this.mySkillService = mySkillService;
@@ -68,6 +74,7 @@ public class MyProfileController {
         this.certificateService = certificateService;
         this.avatarService = avatarService;
         this.profilePreviewService = profilePreviewService;
+        this.profileCompletenessService = profileCompletenessService;
     }
 
     @GetMapping("/profile")
@@ -452,17 +459,29 @@ public class MyProfileController {
     private void populateProfileData(String currentEmail, Model model) {
         User currentUser = myProfileService.getCurrentUser(currentEmail);
         Profile myProfile = myProfileService.getOrCreateMyProfile(currentEmail);
+        List<Education> educations = educationService.listMyEducations(currentEmail);
+        Set<Long> selectedSkillIds = mySkillService.getMySelectedSkillIds(currentEmail);
         List<Project> projects = projectService.listMyProjects(currentEmail);
         List<Certificate> certificates = certificateService.listMyCertificates(currentEmail);
 
+        ProfileCompletenessDto completeness = profileCompletenessService.calculate(
+                currentUser,
+                myProfile,
+                educations != null ? educations.size() : 0,
+                selectedSkillIds != null ? selectedSkillIds.size() : 0,
+                projects != null ? projects.size() : 0,
+                certificates != null ? certificates.size() : 0
+        );
+
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("myProfile", myProfile);
+        model.addAttribute("completeness", completeness);
         model.addAttribute("avatarInitial",
                 avatarService.extractInitialFromName(currentUser != null ? currentUser.getFullName() : null));
-        model.addAttribute("educations", educationService.listMyEducations(currentEmail));
+        model.addAttribute("educations", educations);
         model.addAttribute("groupedSkills", mySkillService.getMySkillsGroupedByCategory(currentEmail));
         model.addAttribute("availableSkills", mySkillService.listAvailableCatalogSkills());
-        model.addAttribute("selectedSkillIds", mySkillService.getMySelectedSkillIds(currentEmail));
+        model.addAttribute("selectedSkillIds", selectedSkillIds);
         model.addAttribute("levelDescriptions", MySkillService.LEVEL_DESCRIPTIONS);
         model.addAttribute("projects", projects);
         model.addAttribute("projectCount", projects.size());

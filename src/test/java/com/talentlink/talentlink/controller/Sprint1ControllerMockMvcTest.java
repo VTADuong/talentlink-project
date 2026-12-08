@@ -3,6 +3,7 @@ package com.talentlink.talentlink.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
@@ -29,6 +30,8 @@ import com.talentlink.talentlink.dto.AddProfileSkillDto;
 import com.talentlink.talentlink.dto.CertificateDto;
 import com.talentlink.talentlink.dto.EducationDto;
 import com.talentlink.talentlink.dto.MyProfileUpdateDto;
+import com.talentlink.talentlink.dto.ProfileCompletenessDto;
+import com.talentlink.talentlink.dto.ProfileCompletenessDto.MissingSectionItem;
 import com.talentlink.talentlink.dto.ProfilePreviewDto;
 import com.talentlink.talentlink.dto.ProjectDto;
 import com.talentlink.talentlink.dto.StudentRegisterDto;
@@ -52,6 +55,7 @@ import com.talentlink.talentlink.service.EducationService;
 import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
 import com.talentlink.talentlink.service.PasswordService;
+import com.talentlink.talentlink.service.ProfileCompletenessService;
 import com.talentlink.talentlink.service.ProfilePreviewService;
 import com.talentlink.talentlink.service.ProjectService;
 import com.talentlink.talentlink.service.StudentRegistrationService;
@@ -135,8 +139,11 @@ class Sprint1ControllerMockMvcTest {
         @MockitoBean
         private PasswordService passwordService;
 
+        @MockitoBean
+        private ProfilePreviewService profilePreviewService;
+
     @MockitoBean
-    private ProfilePreviewService profilePreviewService;
+    private ProfileCompletenessService profileCompletenessService;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -181,6 +188,15 @@ class Sprint1ControllerMockMvcTest {
                 when(projectService.listMyProjects(anyString())).thenReturn(Collections.emptyList());
                 when(certificateService.listMyCertificates(anyString())).thenReturn(Collections.emptyList());
                 when(avatarService.extractInitialFromName(any())).thenReturn("D");
+                when(profileCompletenessService.calculate(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                                .thenReturn(new ProfileCompletenessDto(
+                                                40,
+                                                "Hồ sơ đang hoàn thiện dần",
+                                                "bg-warning",
+                                                2,
+                                                6,
+                                                List.of(new MissingSectionItem("Dự án cá nhân", "Thêm tối thiểu 1 dự án", 20, "section-projects"))
+                                ));
         }
 
         @Test
@@ -362,60 +378,72 @@ class Sprint1ControllerMockMvcTest {
                 verify(passwordService, never()).changePassword(anyString(), any());
         }
 
+        @Test
+        @DisplayName("28. Trang xem trước hồ sơ (/me/profile/preview): Đủ thông tin như Đối tác thấy và ẩn Email & SĐT (T4E7AAC)")
+        void profilePreview_AsStudent_RendersAllSectionsAndHidesEmailAndPhone() throws Exception {
+                Education edu = new Education();
+                edu.setId(1L);
+                edu.setSchoolName("Đại học Bách Khoa Hà Nội");
+                edu.setMajor("Kỹ thuật Phần mềm");
+                edu.setStartDate(LocalDate.of(2022, 9, 1));
+
+                StudentSkillViewDto javaSkill = new StudentSkillViewDto(
+                                1L, 1L, "Java", "Ngôn ngữ", 5, "Mức 5 — Chuyên gia", "Làm chủ Java 17");
+
+                Project proj = new Project();
+                proj.setId(1L);
+                proj.setProjectName("Hệ thống TalentLink");
+                proj.setRoleInProject("Backend Developer");
+                proj.setGithubUrl("https://github.com/VTADuong/talentlink-project");
+
+                Certificate cert = new Certificate();
+                cert.setId(1L);
+                cert.setCertificateName("IELTS 7.5");
+                cert.setIssuingOrganization("British Council");
+
+                ProfilePreviewDto previewDto = new ProfilePreviewDto(
+                                1L,
+                                "Sinh Viên Demo 01",
+                                null,
+                                "S",
+                                LocalDate.of(2004, 5, 15),
+                                "Java Backend Fresher",
+                                "Hà Nội",
+                                "Sinh viên năm cuối định hướng Java Spring Boot.",
+                                0,
+                                "PRIVATE",
+                                false,
+                                "DRAFT",
+                                List.of(edu),
+                                Map.of("Ngôn ngữ", List.of(javaSkill)),
+                                List.of(proj),
+                                List.of(cert));
+
+                when(profilePreviewService.getMyProfilePreview("student01@talentlink.demo")).thenReturn(previewDto);
+
+                mockMvc.perform(get("/me/profile/preview")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("me/profile-preview"))
+                                .andExpect(content().string(containsString("Sinh Viên Demo 01")))
+                                .andExpect(content().string(containsString("Đại học Bách Khoa Hà Nội")))
+                                .andExpect(content().string(containsString("Hệ thống TalentLink")))
+                                .andExpect(content().string(containsString("IELTS 7.5")))
+                                .andExpect(content().string(containsString("Email: Đã ẩn khỏi góc nhìn Đối tác")))
+                                .andExpect(content().string(not(containsString("student01@talentlink.demo"))))
+                                .andExpect(content().string(not(containsString("0901234501"))));
+        }
+
     @Test
-    @DisplayName("28. Trang xem trước hồ sơ (/me/profile/preview): Đủ thông tin như Đối tác thấy và ẩn Email & SĐT (T4E7AAC)")
-    void profilePreview_AsStudent_RendersAllSectionsAndHidesEmailAndPhone() throws Exception {
-        Education edu = new Education();
-        edu.setId(1L);
-        edu.setSchoolName("Đại học Bách Khoa Hà Nội");
-        edu.setMajor("Kỹ thuật Phần mềm");
-        edu.setStartDate(LocalDate.of(2022, 9, 1));
-
-        StudentSkillViewDto javaSkill = new StudentSkillViewDto(
-                1L, 1L, "Java", "Ngôn ngữ", 5, "Mức 5 — Chuyên gia", "Làm chủ Java 17");
-
-        Project proj = new Project();
-        proj.setId(1L);
-        proj.setProjectName("Hệ thống TalentLink");
-        proj.setRoleInProject("Backend Developer");
-        proj.setGithubUrl("https://github.com/VTADuong/talentlink-project");
-
-        Certificate cert = new Certificate();
-        cert.setId(1L);
-        cert.setCertificateName("IELTS 7.5");
-        cert.setIssuingOrganization("British Council");
-
-        ProfilePreviewDto previewDto = new ProfilePreviewDto(
-                1L,
-                "Sinh Viên Demo 01",
-                null,
-                "S",
-                LocalDate.of(2004, 5, 15),
-                "Java Backend Fresher",
-                "Hà Nội",
-                "Sinh viên năm cuối định hướng Java Spring Boot.",
-                0,
-                "PRIVATE",
-                false,
-                "DRAFT",
-                List.of(edu),
-                Map.of("Ngôn ngữ", List.of(javaSkill)),
-                List.of(proj),
-                List.of(cert)
-        );
-
-        when(profilePreviewService.getMyProfilePreview("student01@talentlink.demo")).thenReturn(previewDto);
-
-        mockMvc.perform(get("/me/profile/preview")
+    @DisplayName("29. Mức hoàn thiện hồ sơ (/me/profile): Hiển thị thanh tiến độ % và danh sách phần còn thiếu có link nhảy đúng mục (T4E7AAD)")
+    void myProfile_RendersCompletenessProgressBarAndMissingSectionAnchors() throws Exception {
+        mockMvc.perform(get("/me/profile")
                         .with(user("student01@talentlink.demo").roles("STUDENT")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("me/profile-preview"))
-                .andExpect(content().string(containsString("Sinh Viên Demo 01")))
-                .andExpect(content().string(containsString("Đại học Bách Khoa Hà Nội")))
-                .andExpect(content().string(containsString("Hệ thống TalentLink")))
-                .andExpect(content().string(containsString("IELTS 7.5")))
-                .andExpect(content().string(containsString("Email: Đã ẩn khỏi góc nhìn Đối tác")))
-                .andExpect(content().string(not(containsString("student01@talentlink.demo"))))
-                .andExpect(content().string(not(containsString("0901234501"))));
+                .andExpect(view().name("me/profile"))
+                .andExpect(content().string(containsString("Mức hoàn thiện hồ sơ")))
+                .andExpect(content().string(containsString("40%")))
+                .andExpect(content().string(containsString("#section-projects")))
+                .andExpect(content().string(containsString("+20%")));
     }
 }

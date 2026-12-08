@@ -62,6 +62,73 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 
+    <!-- KHỐI MỨC HOÀN THIỆN HỒ SƠ — THANH TIẾN ĐỘ & DANH SÁCH PHẦN CÒN THIẾU (Task T4E7AAD) -->
+    <div th:if="${completeness != null}" class="card border-0 shadow-sm mb-4" id="profileCompletenessCard">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-speedometer2 text-primary me-2"></i>Mức hoàn thiện hồ sơ
+                    </h5>
+                    <span class="small text-muted" th:text="${completeness.statusLabel}">
+                        Hồ sơ đang hoàn thiện dần
+                    </span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-light text-dark border">
+                        Hoàn thành <strong th:text="${completeness.completedSections}">0</strong>/<strong th:text="${completeness.totalSections}">6</strong> phần
+                    </span>
+                    <span class="fs-4 fw-bold text-primary" th:text="${completeness.percentage + '%'}">0%</span>
+                </div>
+            </div>
+
+            <!-- Thanh tiến độ % -->
+            <div class="progress mb-3" style="height: 14px;" role="progressbar"
+                 th:attr="aria-valuenow=${completeness.percentage}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar progress-bar-striped fw-semibold"
+                     th:classappend="${' ' + completeness.progressBarClass}"
+                     th:style="${'width: ' + completeness.percentage + '%'}"
+                     th:text="${completeness.percentage >= 12 ? completeness.percentage + '%' : ''}">
+                </div>
+            </div>
+
+            <!-- Danh sách phần còn thiếu — bấm vào mở đúng phần cần bổ sung -->
+            <div th:if="${!completeness.fullyCompleted}">
+                <div class="small fw-semibold text-secondary mb-2">
+                    <i class="bi bi-list-check text-warning me-1"></i>
+                    Các phần còn thiếu (bấm vào từng mục để mở đúng phần cần bổ sung):
+                </div>
+                <div class="row g-2">
+                    <div th:each="item : ${completeness.missingItems}" class="col-md-6">
+                        <a th:href="${'#' + item.anchorId}"
+                           th:attr="data-target-section=${item.anchorId}"
+                           onclick="jumpToProfileSection(this.getAttribute('data-target-section')); return false;"
+                           class="d-flex justify-content-between align-items-center text-decoration-none border rounded-3 px-3 py-2 bg-light-subtle text-dark h-100">
+                            <div class="me-2">
+                                <div class="fw-semibold small text-primary">
+                                    <i class="bi bi-arrow-right-circle-fill me-1"></i>
+                                    <span th:text="${item.sectionName}">Thông tin cơ bản</span>
+                                </div>
+                                <div class="text-muted" style="font-size: 0.78rem;" th:text="${item.detail}">
+                                    Bổ sung thông tin còn thiếu
+                                </div>
+                            </div>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle text-nowrap"
+                                  th:text="${'+' + item.missingWeight + '%'}">
+                                +15%
+                            </span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${completeness.fullyCompleted}" class="alert alert-success py-2 px-3 mb-0 small d-flex align-items-center gap-2">
+                <i class="bi bi-patch-check-fill fs-5"></i>
+                <span>Tuyệt vời! Bạn đã hoàn thiện đủ <strong>100%</strong> cả 6 phần của hồ sơ năng lực.</span>
+            </div>
+        </div>
+    </div>
+
     <div class="row g-4">
         <!-- Cột trái: Xem thông tin Hồ sơ, Ảnh đại diện (Task T4E7AA9) & Kỹ năng theo nhóm -->
         <div class="col-lg-4">
@@ -126,7 +193,7 @@
                         </div>
 
                         <!-- Form Tải / Thay Ảnh đại diện (JPG/PNG tối đa 2MB, xem trước JS thuần) -->
-                        <div class="mt-3 pt-3 border-top text-start">
+                        <div id="section-avatar" class="mt-3 pt-3 border-top text-start">
                             <div class="fw-semibold small text-dark mb-1">
                                 <i class="bi bi-camera-fill text-primary me-1"></i>Ảnh đại diện (JPG/PNG, tối đa 2MB)
                             </div>
@@ -258,7 +325,7 @@
         <!-- Cột phải: 1. Thông tin cơ bản | 2. Học vấn | 3. Kỹ năng của tôi -->
         <div class="col-lg-8">
             <!-- PHẦN 1: Form Chỉnh sửa Thông tin Hồ sơ cơ bản -->
-            <div class="card border-0 shadow-sm mb-4">
+            <div id="section-basic-info" class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold text-dark mb-0">
@@ -349,7 +416,7 @@
             </div>
 
             <!-- PHẦN 2: QUẢN LÝ HỌC VẤN (Task T4E7AA4) -->
-            <div class="card border-0 shadow-sm mb-4">
+            <div id="section-educations" class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold text-dark mb-0">
@@ -521,7 +588,7 @@
             </div>
 
             <!-- PHẦN 3: KỸ NĂNG CỦA TÔI (Task T4E7AA6) -->
-            <div class="card border-0 shadow-sm mb-4">
+            <div id="section-skills" class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold text-dark mb-0">
@@ -682,7 +749,7 @@
             </div>
 
             <!-- PHẦN 4: DỰ ÁN CÁ NHÂN (Task T4E7AA7) -->
-            <div class="card border-0 shadow-sm mb-4">
+            <div id="section-projects" class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold text-dark mb-0">
@@ -900,7 +967,7 @@
             </div>
 
             <!-- PHẦN 5: CHỨNG CHỈ & TẢI FILE MINH CHỨNG (Task T4E7AA8) -->
-            <div class="card border-0 shadow-sm">
+            <div id="section-certificates" class="card border-0 shadow-sm">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold text-dark mb-0">
@@ -1226,6 +1293,29 @@
             errorBox.textContent = message;
             errorBox.classList.remove('d-none');
         }
+    }
+
+    // =========================================================================
+    // ĐIỀU HƯỚNG NHANH ĐẾN ĐÚNG PHẦN CÒN THIẾU TRÊN TRANG HỒ SƠ (Task T4E7AAD)
+    // =========================================================================
+    function jumpToProfileSection(sectionId) {
+        if (!sectionId) return;
+        const target = document.getElementById(sectionId);
+        if (!target) return;
+
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.classList.add('border', 'border-2', 'border-primary');
+
+        const firstInput = target.querySelector('input:not([type="hidden"]), select, textarea');
+        if (firstInput) {
+            setTimeout(function () {
+                firstInput.focus({ preventScroll: true });
+            }, 400);
+        }
+
+        setTimeout(function () {
+            target.classList.remove('border', 'border-2', 'border-primary');
+        }, 2200);
     }
 </script>
 </body>
