@@ -1,10 +1,116 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TalentLink</title>
-</head>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+    th:replace="~{layouts/main-layout :: layout('Trang chủ', ~{::section})}">
+
 <body>
+    <section class="container">
+        <div class="p-5 mb-4 bg-white rounded-3 border shadow-sm">
+            <div class="container-fluid py-3">
+                <span class="badge bg-primary-subtle text-primary mb-2 px-3 py-2 rounded-pill">
+                    <i class="bi bi-stars me-1"></i>Nền tảng Kết nối Nhân tài Trẻ
+                </span>
+                <h1 class="display-6 fw-bold text-dark">Chào mừng đến với TalentLink</h1>
+                <p class="col-md-8 fs-6 text-secondary">
+                    Hệ thống quản lý hồ sơ năng lực sinh viên, xét duyệt chuẩn hóa và kết nối phỏng vấn trực tiếp
+                    với các doanh nghiệp đối tác công nghệ.
+                </p>
+
+                <!-- Nút hành động theo trạng thái đăng nhập & vai trò (Đã đồng bộ theo Review 27/11 - T4E7AAB) -->
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <div sec:authorize="isAnonymous()" class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/login}" class="btn btn-primary px-4">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập ngay
+                        </a>
+                        <a th:href="@{/register}" class="btn btn-outline-primary px-4">
+                            <i class="bi bi-person-plus me-1"></i>Đăng ký tài khoản sinh viên
+                        </a>
+                        <a th:href="@{/forgot-password}" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-key me-1"></i>Quên mật khẩu (OTP)
+                        </a>
+                    </div>
+
+                    <div sec:authorize="hasRole('STUDENT')" class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/me/profile}" class="btn btn-primary px-4">
+                            <i class="bi bi-person-vcard-fill me-1"></i>Cập nhật Hồ sơ của tôi (/me/profile)
+                        </a>
+                        <a th:href="@{/me/dashboard}" class="btn btn-outline-primary px-4">
+                            <i class="bi bi-speedometer2 me-1"></i>Bảng điều khiển Sinh viên
+                        </a>
+                        <a th:href="@{/change-password}" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-key me-1"></i>Đổi mật khẩu
+                        </a>
+                    </div>
+
+                <div sec:authorize="hasRole('PARTNER')" class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/partner/company}" class="btn btn-primary px-4">
+                        <i class="bi bi-building-fill-gear me-1"></i>Thông tin công ty (/partner/company)
+                    </a>
+                    <a th:href="@{/partner/dashboard}" class="btn btn-outline-primary px-4">
+                        <i class="bi bi-building-check me-1"></i>Bảng điều khiển Đối tác
+                    </a>
+                    <a th:href="@{/change-password}" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-key me-1"></i>Đổi mật khẩu
+                    </a>
+                </div>
+
+                    <div sec:authorize="hasRole('ADMIN')" class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/admin/reviews}" class="btn btn-warning text-dark fw-semibold px-4">
+                            <i class="bi bi-clipboard2-check-fill me-1"></i>Hàng chờ duyệt hồ sơ (/admin/reviews)
+                        </a>
+                        <a th:href="@{/admin/users}" class="btn btn-primary px-4">
+                            <i class="bi bi-people-fill me-1"></i>Quản trị tài khoản (/admin/users)
+                        </a>
+                        <a th:href="@{/admin/skills}" class="btn btn-success px-4">
+                            <i class="bi bi-tags-fill me-1"></i>Quản trị danh mục kỹ năng (/admin/skills)
+                        </a>
+                        <a th:href="@{/admin/dashboard}" class="btn btn-outline-dark px-4">
+                            <i class="bi bi-speedometer2 me-1"></i>Bảng điều khiển Admin
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 khối tính năng theo 3 vai trò -->
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-primary fs-3 mb-2"><i class="bi bi-mortarboard-fill"></i></div>
+                        <h5 class="card-title fw-bold">Dành cho Sinh viên (STUDENT)</h5>
+                        <p class="card-text text-muted small">
+                            Xây dựng hồ sơ năng lực chuẩn hóa gồm ảnh đại diện, học vấn, kỹ năng mức 1–5, dự án thực tế
+                            (tối đa 20 dự án) và chứng chỉ kèm file minh chứng PDF/JPG/PNG.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-success fs-3 mb-2"><i class="bi bi-building-check"></i></div>
+                        <h5 class="card-title fw-bold">Dành cho Đối tác Tuyển dụng (PARTNER)</h5>
+                        <p class="card-text text-muted small">
+                            Tìm kiếm và lọc ứng viên đã được kiểm duyệt theo kỹ năng, mức độ thành thạo, lưu shortlist
+                            và đặt lịch phỏng vấn.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="text-warning fs-3 mb-2"><i class="bi bi-shield-check"></i></div>
+                        <h5 class="card-title fw-bold">Dành cho Quản trị viên (ADMIN)</h5>
+                        <p class="card-text text-muted small">
+                            Quản trị tài khoản người dùng, tạo tài khoản đối tác kèm công ty, quản lý danh mục kỹ năng 5
+                            nhóm và kiểm duyệt chất lượng hồ sơ.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 </body>
+
 </html>
