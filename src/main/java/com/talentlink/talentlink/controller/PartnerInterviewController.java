@@ -67,6 +67,7 @@ public class PartnerInterviewController {
         model.addAttribute("statusFilter", statusFilter != null ? statusFilter.toUpperCase() : "ALL");
         model.addAttribute("totalCount", partnerInterviewService.countMyRequests(partnerEmail));
         model.addAttribute("pendingCount", partnerInterviewService.countMyRequestsByStatus(partnerEmail, InterviewStatus.PENDING));
+        model.addAttribute("forwardedCount", partnerInterviewService.countMyRequestsByStatus(partnerEmail, InterviewStatus.FORWARDED));
         model.addAttribute("acceptedCount", partnerInterviewService.countMyRequestsByStatus(partnerEmail, InterviewStatus.ACCEPTED));
         model.addAttribute("declinedCount", partnerInterviewService.countMyRequestsByStatus(partnerEmail, InterviewStatus.DECLINED));
         model.addAttribute("shortlistTotalCount", partnerShortlistService.countMyShortlist(partnerEmail));

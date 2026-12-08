@@ -3,26 +3,37 @@ package com.talentlink.talentlink.entity;
 import java.util.List;
 
 /**
- * Trạng thái của Yêu cầu phỏng vấn (Task T4E7AB4):
- * - PENDING  : Đang chờ ứng viên phản hồi (đang xử lý).
- * - ACCEPTED : Ứng viên đã chấp nhận lời mời phỏng vấn (đang xử lý).
- * - DECLINED : Ứng viên đã từ chối.
- * - CANCELLED: Đối tác đã hủy yêu cầu.
- * - COMPLETED: Đã hoàn thành phỏng vấn.
+ * Trạng thái xử lý Yêu cầu phỏng vấn (Task T4E7AB4 & T4E7AB5):
+ * Luồng chuẩn:
+ *   PENDING (Đã gửi) -> FORWARDED (Admin đã chuyển cho sinh viên) -> ACCEPTED (Chấp nhận & chốt lịch hẹn) / DECLINED (Từ chối có lý do)
+ *   Admin có thể hủy (CANCELLED) khi cần ở các trạng thái đang xử lý (PENDING / FORWARDED / ACCEPTED).
  */
 public enum InterviewStatus {
-    PENDING("Chờ phản hồi", "bg-warning text-dark"),
-    ACCEPTED("Đã chấp nhận", "bg-success"),
+    PENDING("Đã gửi (Chờ chuyển)", "bg-warning text-dark"),
+    FORWARDED("Đã chuyển cho sinh viên", "bg-primary"),
+    ACCEPTED("Đã chấp nhận (Chốt lịch hẹn)", "bg-success"),
     DECLINED("Đã từ chối", "bg-danger"),
     CANCELLED("Đã hủy", "bg-secondary"),
     COMPLETED("Đã hoàn thành", "bg-info text-dark");
 
     /**
-     * Các trạng thái được coi là "đang xử lý" — không cho gửi yêu cầu mới trùng ứng viên.
+     * Các trạng thái đang xử lý — không cho Đối tác gửi thêm yêu cầu trùng ứng viên.
      */
     public static final List<String> ACTIVE_STATUS_CODES = List.of(
             PENDING.name(),
+            FORWARDED.name(),
             ACCEPTED.name()
+    );
+
+    /**
+     * Các trạng thái hiển thị với Sinh viên (chỉ những yêu cầu Admin đã chuyển trở đi).
+     */
+    public static final List<String> STUDENT_VISIBLE_STATUS_CODES = List.of(
+            FORWARDED.name(),
+            ACCEPTED.name(),
+            DECLINED.name(),
+            CANCELLED.name(),
+            COMPLETED.name()
     );
 
     private final String label;
@@ -42,7 +53,19 @@ public enum InterviewStatus {
     }
 
     public boolean isActiveInProgress() {
-        return this == PENDING || this == ACCEPTED;
+        return this == PENDING || this == FORWARDED || this == ACCEPTED;
+    }
+
+    public boolean canAdminForward() {
+        return this == PENDING;
+    }
+
+    public boolean canStudentRespond() {
+        return this == FORWARDED;
+    }
+
+    public boolean canAdminCancel() {
+        return this == PENDING || this == FORWARDED || this == ACCEPTED;
     }
 
     public static InterviewStatus fromCode(String code) {

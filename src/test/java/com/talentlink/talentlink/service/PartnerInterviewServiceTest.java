@@ -214,7 +214,7 @@ class PartnerInterviewServiceTest {
         assertEquals("Lê Hoàng Nam", dto.getCandidateFullName());
         assertEquals("Java Fresher", dto.getPositionTitle());
         assertEquals("PENDING", dto.getStatus());
-        assertEquals("Chờ phản hồi", dto.getStatusLabel());
+        assertEquals("Đã gửi (Chờ chuyển)", dto.getStatusLabel());
         assertEquals("Trực tiếp tại văn phòng (Offline)", dto.getInterviewModeLabel());
     }
 

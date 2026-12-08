@@ -29,6 +29,7 @@ import com.talentlink.talentlink.config.SecurityConfig;
 import com.talentlink.talentlink.dto.AddProfileSkillDto;
 import com.talentlink.talentlink.dto.CertificateDto;
 import com.talentlink.talentlink.dto.EducationDto;
+import com.talentlink.talentlink.dto.InterviewWorkflowViewDto;
 import com.talentlink.talentlink.dto.MyProfileUpdateDto;
 import com.talentlink.talentlink.dto.PartnerCompanyDto;
 import com.talentlink.talentlink.dto.PartnerInterviewViewDto;
@@ -60,6 +61,7 @@ import com.talentlink.talentlink.service.CertificateService;
 import com.talentlink.talentlink.service.CustomUserDetailsService;
 import com.talentlink.talentlink.service.CustomUserPrincipal;
 import com.talentlink.talentlink.service.EducationService;
+import com.talentlink.talentlink.service.InterviewWorkflowService;
 import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
 import com.talentlink.talentlink.service.PartnerCandidateSearchService;
@@ -107,6 +109,8 @@ import org.springframework.web.context.WebApplicationContext;
                 RoleHomeController.class,
                 MyProfileController.class,
                 AdminReviewController.class,
+                AdminInterviewController.class,
+                StudentInterviewController.class,
                 PartnerCompanyController.class,
                 PartnerCandidateController.class,
                 PartnerShortlistController.class,
@@ -184,6 +188,9 @@ class Sprint1ControllerMockMvcTest {
         private PartnerInterviewService partnerInterviewService;
 
         @MockitoBean
+        private InterviewWorkflowService interviewWorkflowService;
+
+        @MockitoBean
         private UserRepository userRepository;
 
         @MockitoBean
@@ -234,6 +241,10 @@ class Sprint1ControllerMockMvcTest {
                 when(partnerInterviewService.findActiveRequest(anyString(), any())).thenReturn(Optional.empty());
                 when(partnerInterviewService.countMyRequests(anyString())).thenReturn(0L);
                 when(partnerInterviewService.countMyRequestsByStatus(anyString(), any())).thenReturn(0L);
+                when(interviewWorkflowService.countAllForAdmin()).thenReturn(0L);
+                when(interviewWorkflowService.countByStatusForAdmin(any())).thenReturn(0L);
+                when(interviewWorkflowService.countVisibleForStudent(anyString())).thenReturn(0L);
+                when(interviewWorkflowService.countForStudentByStatus(anyString(), any())).thenReturn(0L);
                 when(profileCompletenessService.calculate(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
                                 .thenReturn(new ProfileCompletenessDto(
                                                 40,
@@ -684,83 +695,187 @@ class Sprint1ControllerMockMvcTest {
                 verify(partnerShortlistService).removeFromShortlist("partner1@talentlink.demo", 10L);
         }
 
+        @Test
+        @DisplayName("36. Danh sách yêu cầu phỏng vấn của Đối tác (/partner/interviews): Hiển thị trạng thái cho PARTNER và chặn STUDENT 403 (T4E7AB4)")
+        void partnerInterviewsList_DisplaysStatusForPartnerAndForbiddenForStudent() throws Exception {
+                PartnerInterviewViewDto view = new PartnerInterviewViewDto(
+                                1L, 10L, "Lê Hoàng Nam", null, "N", "Java Fresher", true,
+                                "Java Backend Fresher", "ONLINE", "Trực tuyến (Online)",
+                                LocalDateTime.of(2026, 12, 20, 10, 0),
+                                "Phỏng vấn qua Google Meet",
+                                "PENDING", "Chờ phản hồi", "bg-warning text-dark",
+                                null,
+                                LocalDateTime.of(2026, 12, 8, 18, 30),
+                                LocalDateTime.of(2026, 12, 8, 18, 30));
+
+                when(partnerInterviewService.listMyInterviewRequests("partner1@talentlink.demo", "ALL", 0, 8))
+                                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(view)));
+                when(partnerInterviewService.countMyRequests("partner1@talentlink.demo")).thenReturn(1L);
+
+                mockMvc.perform(get("/partner/interviews")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("partner/interviews"))
+                                .andExpect(content().string(containsString("Lê Hoàng Nam")))
+                                .andExpect(content().string(containsString("Java Backend Fresher")))
+                                .andExpect(content().string(containsString("Chờ phản hồi")));
+
+                mockMvc.perform(get("/partner/interviews")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isForbidden())
+                                .andExpect(forwardedUrl("/error/403"));
+        }
+
+        @Test
+        @DisplayName("37. Form gửi yêu cầu phỏng vấn (POST /partner/candidates/{id}/interview-request): Validate thời gian sau hiện tại & chặn trùng đang xử lý (T4E7AB4)")
+        void partnerInterviewRequestForm_ValidatesFutureTimeAndBlocksDuplicate() throws Exception {
+                ProfilePreviewDto preview = new ProfilePreviewDto(
+                                10L, "Lê Hoàng Nam", null, "N", LocalDate.of(2004, 1, 1),
+                                "Java Fresher", "Hà Nội", "Bio", 1, "PUBLIC", true, "APPROVED",
+                                Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(),
+                                Collections.emptyList());
+
+                when(partnerCandidateSearchService.getPublicCandidateDetail(10L)).thenReturn(preview);
+                when(partnerInterviewService.createInterviewRequest(anyString(), any(), any()))
+                                .thenReturn(new InterviewRequest());
+
+                // 1. Form lỗi: trống vị trí, hình thức sai, thời gian ở quá khứ -> trả lại form
+                // kèm lỗi field
+                mockMvc.perform(post("/partner/candidates/10/interview-request")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                                .with(csrf())
+                                .param("positionTitle", "")
+                                .param("interviewMode", "INVALID")
+                                .param("proposedTime", "2020-01-01T09:00"))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("partner/candidate-detail"))
+                                .andExpect(model().attributeHasFieldErrors(
+                                                "interviewRequestForm", "positionTitle", "interviewMode",
+                                                "proposedTime"));
+
+                // 2. Form hợp lệ -> gửi thành công và chuyển hướng tới /partner/interviews
+                mockMvc.perform(post("/partner/candidates/10/interview-request")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                                .with(csrf())
+                                .param("positionTitle", "Java Backend Fresher")
+                                .param("interviewMode", "ONLINE")
+                                .param("proposedTime", "2028-06-15T09:30")
+                                .param("note", "Phỏng vấn kỹ thuật vòng 1"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/partner/interviews"));
+
+                // 3. Đã có yêu cầu đang xử lý -> chặn gửi trùng và chuyển hướng lại trang chi
+                // tiết
+                when(partnerInterviewService.createInterviewRequest(anyString(), any(), any()))
+                                .thenThrow(new BusinessException(
+                                                "Bạn đã có yêu cầu phỏng vấn đang xử lý cho ứng viên này."));
+
+                mockMvc.perform(post("/partner/candidates/10/interview-request")
+                                .with(user("partner1@talentlink.demo").roles("PARTNER"))
+                                .with(csrf())
+                                .param("positionTitle", "Java Backend Fresher")
+                                .param("interviewMode", "OFFLINE")
+                                .param("proposedTime", "2028-06-20T14:00"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/partner/candidates/10"));
+        }
+
     @Test
-    @DisplayName("36. Danh sách yêu cầu phỏng vấn của Đối tác (/partner/interviews): Hiển thị trạng thái cho PARTNER và chặn STUDENT 403 (T4E7AB4)")
-    void partnerInterviewsList_DisplaysStatusForPartnerAndForbiddenForStudent() throws Exception {
-        PartnerInterviewViewDto view = new PartnerInterviewViewDto(
-                1L, 10L, "Lê Hoàng Nam", null, "N", "Java Fresher", true,
-                "Java Backend Fresher", "ONLINE", "Trực tuyến (Online)",
-                LocalDateTime.of(2026, 12, 20, 10, 0),
-                "Phỏng vấn qua Google Meet",
-                "PENDING", "Chờ phản hồi", "bg-warning text-dark",
-                null,
-                LocalDateTime.of(2026, 12, 8, 18, 30),
-                LocalDateTime.of(2026, 12, 8, 18, 30));
+    @DisplayName("38. Admin xử lý yêu cầu phỏng vấn (/admin/interviews): Chuyển cho sinh viên, hủy yêu cầu và chặn vai trò khác 403 (T4E7AB5)")
+    void adminInterviewsWorkflow_ForwardCancelAndRoleProtected() throws Exception {
+        InterviewWorkflowViewDto dto = new InterviewWorkflowViewDto(
+                5L, 10L, "Rikkei Software", "HR Rikkei", "Lê Hoàng Nam",
+                null, "N", "Java Fresher", "Java Backend Fresher",
+                "ONLINE", "Trực tuyến (Online)",
+                LocalDateTime.of(2026, 12, 22, 9, 30), null,
+                "Phỏng vấn kỹ thuật", null, null,
+                "PENDING", "Đã gửi (Chờ chuyển)", "bg-warning text-dark",
+                null, null, null, null,
+                LocalDateTime.of(2026, 12, 8, 18, 40));
 
-        when(partnerInterviewService.listMyInterviewRequests("partner1@talentlink.demo", "ALL", 0, 8))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(view)));
-        when(partnerInterviewService.countMyRequests("partner1@talentlink.demo")).thenReturn(1L);
+        when(interviewWorkflowService.listAllForAdmin("ALL", 0, 8))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(dto)));
 
-        mockMvc.perform(get("/partner/interviews")
-                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
+        mockMvc.perform(get("/admin/interviews")
+                        .with(user("admin@talentlink.demo").roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("partner/interviews"))
-                .andExpect(content().string(containsString("Lê Hoàng Nam")))
-                .andExpect(content().string(containsString("Java Backend Fresher")))
-                .andExpect(content().string(containsString("Chờ phản hồi")));
+                .andExpect(view().name("admin/interviews"))
+                .andExpect(content().string(containsString("Rikkei Software")))
+                .andExpect(content().string(containsString("Chuyển cho sinh viên")));
 
-        mockMvc.perform(get("/partner/interviews")
-                        .with(user("student01@talentlink.demo").roles("STUDENT")))
+        mockMvc.perform(post("/admin/interviews/5/forward")
+                        .with(user("admin@talentlink.demo").roles("ADMIN"))
+                        .with(csrf())
+                        .param("adminNote", "Chuyển ứng viên xác nhận"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/interviews"));
+        verify(interviewWorkflowService).forwardToStudent("admin@talentlink.demo", 5L, "Chuyển ứng viên xác nhận");
+
+        mockMvc.perform(post("/admin/interviews/5/cancel")
+                        .with(user("admin@talentlink.demo").roles("ADMIN"))
+                        .with(csrf())
+                        .param("cancelReason", "Đóng vị trí"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/interviews"));
+        verify(interviewWorkflowService).cancelByAdmin("admin@talentlink.demo", 5L, "Đóng vị trí");
+
+        // Cô lập phân quyền: PARTNER & STUDENT bị chặn 403
+        mockMvc.perform(get("/admin/interviews")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
                 .andExpect(status().isForbidden())
                 .andExpect(forwardedUrl("/error/403"));
     }
 
     @Test
-    @DisplayName("37. Form gửi yêu cầu phỏng vấn (POST /partner/candidates/{id}/interview-request): Validate thời gian sau hiện tại & chặn trùng đang xử lý (T4E7AB4)")
-    void partnerInterviewRequestForm_ValidatesFutureTimeAndBlocksDuplicate() throws Exception {
-        ProfilePreviewDto preview = new ProfilePreviewDto(
-                10L, "Lê Hoàng Nam", null, "N", LocalDate.of(2004, 1, 1),
-                "Java Fresher", "Hà Nội", "Bio", 1, "PUBLIC", true, "APPROVED",
-                Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(), Collections.emptyList());
+    @DisplayName("39. Sinh viên xem & phản hồi yêu cầu phỏng vấn (/me/interviews): Chấp nhận chốt lịch hẹn, từ chối có lý do, chặn PARTNER 403 (T4E7AB5)")
+    void studentInterviewsWorkflow_AcceptConfirmScheduleDeclineWithReasonAndRoleProtected() throws Exception {
+        LocalDateTime schedule = LocalDateTime.of(2026, 12, 22, 9, 30);
+        InterviewWorkflowViewDto dto = new InterviewWorkflowViewDto(
+                5L, 10L, "Rikkei Software", "HR Rikkei", "Sinh Viên 01",
+                null, "S", "Java Fresher", "Java Backend Fresher",
+                "ONLINE", "Trực tuyến (Online)",
+                schedule, null,
+                "Phỏng vấn kỹ thuật", "Admin đã chuyển", null,
+                "FORWARDED", "Đã chuyển cho sinh viên", "bg-primary",
+                "Admin", LocalDateTime.of(2026, 12, 8, 18, 45), null, null,
+                LocalDateTime.of(2026, 12, 8, 18, 40));
 
-        when(partnerCandidateSearchService.getPublicCandidateDetail(10L)).thenReturn(preview);
-        when(partnerInterviewService.createInterviewRequest(anyString(), any(), any()))
-                .thenReturn(new InterviewRequest());
+        InterviewRequest accepted = new InterviewRequest();
+        accepted.setId(5L);
+        accepted.setScheduledAt(schedule);
 
-        // 1. Form lỗi: trống vị trí, hình thức sai, thời gian ở quá khứ -> trả lại form kèm lỗi field
-        mockMvc.perform(post("/partner/candidates/10/interview-request")
-                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
-                        .with(csrf())
-                        .param("positionTitle", "")
-                        .param("interviewMode", "INVALID")
-                        .param("proposedTime", "2020-01-01T09:00"))
+        when(interviewWorkflowService.listForStudent("student01@talentlink.demo", "ALL", 0, 8))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(dto)));
+        when(interviewWorkflowService.acceptByStudent("student01@talentlink.demo", 5L, "Em đồng ý"))
+                .thenReturn(accepted);
+
+        mockMvc.perform(get("/me/interviews")
+                        .with(user("student01@talentlink.demo").roles("STUDENT")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("partner/candidate-detail"))
-                .andExpect(model().attributeHasFieldErrors(
-                        "interviewRequestForm", "positionTitle", "interviewMode", "proposedTime"));
+                .andExpect(view().name("me/interviews"))
+                .andExpect(content().string(containsString("Rikkei Software")))
+                .andExpect(content().string(containsString("Chấp nhận")));
 
-        // 2. Form hợp lệ -> gửi thành công và chuyển hướng tới /partner/interviews
-        mockMvc.perform(post("/partner/candidates/10/interview-request")
-                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
+        mockMvc.perform(post("/me/interviews/5/accept")
+                        .with(user("student01@talentlink.demo").roles("STUDENT"))
                         .with(csrf())
-                        .param("positionTitle", "Java Backend Fresher")
-                        .param("interviewMode", "ONLINE")
-                        .param("proposedTime", "2028-06-15T09:30")
-                        .param("note", "Phỏng vấn kỹ thuật vòng 1"))
+                        .param("responseNote", "Em đồng ý"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/partner/interviews"));
+                .andExpect(redirectedUrl("/me/interviews"));
+        verify(interviewWorkflowService).acceptByStudent("student01@talentlink.demo", 5L, "Em đồng ý");
 
-        // 3. Đã có yêu cầu đang xử lý -> chặn gửi trùng và chuyển hướng lại trang chi tiết
-        when(partnerInterviewService.createInterviewRequest(anyString(), any(), any()))
-                .thenThrow(new BusinessException("Bạn đã có yêu cầu phỏng vấn đang xử lý cho ứng viên này."));
-
-        mockMvc.perform(post("/partner/candidates/10/interview-request")
-                        .with(user("partner1@talentlink.demo").roles("PARTNER"))
+        mockMvc.perform(post("/me/interviews/5/decline")
+                        .with(user("student01@talentlink.demo").roles("STUDENT"))
                         .with(csrf())
-                        .param("positionTitle", "Java Backend Fresher")
-                        .param("interviewMode", "OFFLINE")
-                        .param("proposedTime", "2028-06-20T14:00"))
+                        .param("declineReason", "Em bận lịch thi cuối kỳ"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/partner/candidates/10"));
+                .andExpect(redirectedUrl("/me/interviews"));
+        verify(interviewWorkflowService).declineByStudent("student01@talentlink.demo", 5L, "Em bận lịch thi cuối kỳ");
+
+        // Cô lập phân quyền: PARTNER không vào được /me/interviews
+        mockMvc.perform(get("/me/interviews")
+                        .with(user("partner1@talentlink.demo").roles("PARTNER")))
+                .andExpect(status().isForbidden())
+                .andExpect(forwardedUrl("/error/403"));
     }
 }

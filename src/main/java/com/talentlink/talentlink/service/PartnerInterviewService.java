@@ -193,7 +193,9 @@ public class PartnerInterviewService {
                     req.getInterviewMode(),
                     modeLabel,
                     req.getProposedTime(),
+                    req.getScheduledAt(),
                     req.getNote(),
+                    req.getAdminNote(),
                     status.name(),
                     status.getLabel(),
                     status.getBadgeClass(),
@@ -219,11 +221,14 @@ public class PartnerInterviewService {
             throw new ForbiddenOperationException("Bạn không có quyền hủy yêu cầu phỏng vấn của Đối tác khác!");
         }
         if (!InterviewStatus.PENDING.name().equalsIgnoreCase(request.getStatus())) {
-            throw new BusinessException("Chỉ có thể hủy yêu cầu phỏng vấn đang ở trạng thái [Chờ phản hồi].");
+            throw new BusinessException("Chỉ có thể hủy yêu cầu phỏng vấn đang ở trạng thái [Đã gửi (Chờ chuyển)].");
         }
 
+        LocalDateTime now = LocalDateTime.now();
         request.setStatus(InterviewStatus.CANCELLED.name());
-        request.setUpdatedAt(LocalDateTime.now());
+        request.setCancelledByRole("PARTNER");
+        request.setCancelledAt(now);
+        request.setUpdatedAt(now);
         return interviewRequestRepository.save(request);
     }
 

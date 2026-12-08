@@ -189,8 +189,9 @@
                         <span th:text="${#temporals.format(activeInterviewRequest.proposedTime, 'dd/MM/yyyy HH:mm')}">15/12/2026 09:00</span>
                     </span>
                     <span><strong>Trạng thái:</strong>
-                        <span class="badge bg-warning text-dark" th:if="${activeInterviewRequest.status == 'PENDING'}">Chờ phản hồi</span>
-                        <span class="badge bg-success" th:if="${activeInterviewRequest.status == 'ACCEPTED'}">Đã chấp nhận</span>
+                        <span class="badge bg-warning text-dark" th:if="${activeInterviewRequest.status == 'PENDING'}">Đã gửi (Chờ chuyển)</span>
+                        <span class="badge bg-primary" th:if="${activeInterviewRequest.status == 'FORWARDED'}">Đã chuyển cho sinh viên</span>
+                        <span class="badge bg-success" th:if="${activeInterviewRequest.status == 'ACCEPTED'}">Đã chấp nhận (Chốt lịch hẹn)</span>
                     </span>
                 </div>
             </div>

@@ -107,14 +107,21 @@
             <a class="nav-link py-1 px-3 small fw-semibold"
                th:classappend="${statusFilter == 'PENDING'} ? 'active' : 'bg-white border text-dark'"
                th:href="@{/partner/interviews(status='PENDING')}">
-                Chờ phản hồi (<span th:text="${pendingCount != null ? pendingCount : 0}">0</span>)
+                Đã gửi (<span th:text="${pendingCount != null ? pendingCount : 0}">0</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link py-1 px-3 small fw-semibold"
+               th:classappend="${statusFilter == 'FORWARDED'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/partner/interviews(status='FORWARDED')}">
+                Đã chuyển SV (<span th:text="${forwardedCount != null ? forwardedCount : 0}">0</span>)
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link py-1 px-3 small fw-semibold"
                th:classappend="${statusFilter == 'ACCEPTED'} ? 'active' : 'bg-white border text-dark'"
                th:href="@{/partner/interviews(status='ACCEPTED')}">
-                Đã chấp nhận (<span th:text="${acceptedCount != null ? acceptedCount : 0}">0</span>)
+                Đã chốt lịch (<span th:text="${acceptedCount != null ? acceptedCount : 0}">0</span>)
             </a>
         </li>
         <li class="nav-item">
@@ -220,11 +227,26 @@
                                 </span>
                             </div>
 
+                            <!-- Lịch hẹn đã chốt (khi sinh viên chấp nhận) -->
+                            <div th:if="${req.scheduledAt != null}"
+                                 class="alert alert-success py-2 px-3 mt-2 mb-0 small">
+                                <i class="bi bi-calendar-check-fill me-1"></i>
+                                <strong>Lịch hẹn đã chốt với ứng viên:</strong>
+                                <span th:text="${#temporals.format(req.scheduledAt, 'dd/MM/yyyy HH:mm')}">20/12/2026 10:00</span>
+                            </div>
+
                             <!-- Ghi chú của Đối tác -->
                             <div th:if="${req.note != null and !#strings.isEmpty(req.note)}"
                                  class="bg-light rounded p-2 px-3 border mt-2 small text-dark">
                                 <span class="fw-semibold text-secondary">Ghi chú gửi ứng viên:</span>
                                 <span style="white-space: pre-line;" th:text="${req.note}">Nội dung ghi chú</span>
+                            </div>
+
+                            <!-- Ghi chú / Lý do từ Quản trị viên -->
+                            <div th:if="${req.adminNote != null and !#strings.isEmpty(req.adminNote)}"
+                                 class="bg-warning-subtle rounded p-2 px-3 border mt-2 small text-dark">
+                                <span class="fw-semibold text-warning-emphasis">Ghi chú từ Quản trị viên:</span>
+                                <span th:text="${req.adminNote}">Admin note</span>
                             </div>
 
                             <!-- Phản hồi của Sinh viên (nếu có) -->
