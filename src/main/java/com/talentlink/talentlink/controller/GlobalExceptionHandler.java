@@ -50,6 +50,7 @@ public class GlobalExceptionHandler {
 
         response.setStatus(HttpStatus.BAD_REQUEST.value());
         model.addAttribute("errorMessage", ex.getMessage());
+        model.addAttribute("userFriendlyMessage", ex.getMessage());
         model.addAttribute("errorCode", 400);
         model.addAttribute("errorTitle", "Yêu cầu không hợp lệ");
         model.addAttribute("requestUri", request.getRequestURI());
@@ -94,9 +95,15 @@ public class GlobalExceptionHandler {
             HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
-        log.warn("File upload size exceeded at [{}]: {}", request.getRequestURI(), ex.getMessage());
-        FlashMessageHelper.addError(redirectAttributes,
-                "Dung lượng file tải lên vượt quá giới hạn tối đa 5MB! Vui lòng chọn file PDF/JPG/PNG nhỏ hơn 5MB.");
+        String uri = request.getRequestURI() != null ? request.getRequestURI() : "";
+        log.warn("File upload size exceeded at [{}]: {}", uri, ex.getMessage());
+        if (uri.contains("/avatar")) {
+            FlashMessageHelper.addError(redirectAttributes,
+                    "Dung lượng ảnh đại diện vượt quá giới hạn tối đa 2MB! Vui lòng chọn ảnh JPG/PNG nhỏ hơn 2MB.");
+        } else {
+            FlashMessageHelper.addError(redirectAttributes,
+                    "Dung lượng file minh chứng vượt quá giới hạn tối đa 5MB! Vui lòng chọn file PDF/JPG/PNG nhỏ hơn 5MB.");
+        }
         return "redirect:/me/profile";
     }
 

@@ -43,6 +43,7 @@ import com.talentlink.talentlink.service.CustomUserPrincipal;
 import com.talentlink.talentlink.service.EducationService;
 import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
+import com.talentlink.talentlink.service.PasswordService;
 import com.talentlink.talentlink.service.ProjectService;
 import com.talentlink.talentlink.service.StudentRegistrationService;
 import java.util.Collections;
@@ -68,8 +69,10 @@ import org.springframework.web.context.WebApplicationContext;
  */
 @WebMvcTest(controllers = {
         AuthController.class,
+        PasswordController.class,
         RoleHomeController.class,
-        MyProfileController.class
+        MyProfileController.class,
+        ErrorPageController.class
 })
 @Import({
         SecurityConfig.class,
@@ -113,6 +116,9 @@ class Sprint1ControllerMockMvcTest {
 
     @MockitoBean
     private AvatarService avatarService;
+
+    @MockitoBean
+    private PasswordService passwordService;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -302,5 +308,37 @@ class Sprint1ControllerMockMvcTest {
                         .param("password", "123456aA@")
                         .param("confirmPassword", "123456aA@"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("26. Trang lỗi thân thiện (/error/403, /error/404, /error/500): Trả đúng mã trạng thái HTTP và view lỗi (T4E7AAB)")
+    void errorPages_FriendlyErrorEndpoints_ReturnExpectedStatusAndViews() throws Exception {
+        mockMvc.perform(get("/error/403"))
+                .andExpect(status().isForbidden())
+                .andExpect(view().name("error/403"));
+
+        mockMvc.perform(get("/error/404"))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error/404"));
+
+        mockMvc.perform(get("/error/500"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(view().name("error/500"));
+    }
+
+    @Test
+    @DisplayName("27. Form lỗi Validate (POST /change-password): Không cho phép đặt mật khẩu mới trùng mật khẩu cũ (T4E7AAB)")
+    void changePasswordFormValidation_NewPasswordSameAsCurrent_ReturnsChangePasswordViewWithFieldError() throws Exception {
+        mockMvc.perform(post("/change-password")
+                        .with(user("student01@talentlink.demo").roles("STUDENT"))
+                        .with(csrf())
+                        .param("currentPassword", "123456aA@")
+                        .param("newPassword", "123456aA@")
+                        .param("confirmNewPassword", "123456aA@"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("auth/change-password"))
+                .andExpect(model().attributeHasFieldErrors("changePasswordDto", "newPassword"));
+
+        verify(passwordService, never()).changePassword(anyString(), any());
     }
 }

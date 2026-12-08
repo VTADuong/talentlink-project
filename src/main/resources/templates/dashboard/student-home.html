@@ -10,7 +10,9 @@
 <body class="d-flex flex-column min-vh-100 bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
     <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/me/dashboard}">TalentLink Student</a>
+        <a class="navbar-brand fw-bold" th:href="@{/me/dashboard}">
+            <i class="bi bi-briefcase-fill text-primary me-2"></i>TalentLink Student
+        </a>
         <div class="d-flex align-items-center gap-3">
             <span class="badge bg-info text-dark">STUDENT</span>
             <span class="text-light small" th:text="${currentUsername}">student01@talentlink.demo</span>
@@ -26,12 +28,30 @@
 
 <main class="container py-5 flex-grow-1">
     <div class="card border-0 shadow-sm p-4 mb-4">
-        <span class="badge bg-info-subtle text-info-emphasis align-self-start mb-2">Khu vực /me/** — Chỉ dành cho STUDENT</span>
-        <h2 class="fw-bold">Trang chủ Sinh viên / Hồ sơ của tôi</h2>
-        <p class="text-secondary mb-3">
-            Xin chào <strong th:text="${fullName != null ? fullName : currentUsername}">Sinh Viên</strong>
-            (<span th:text="${currentUsername}">student@talentlink.demo</span>)!
-        </p>
+        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+            <!-- Hiển thị Ảnh đại diện hoặc Ảnh mặc định theo chữ cái đầu tên (Sửa theo Review 27/11 - T4E7AAB) -->
+            <div>
+                <img th:if="${studentProfile != null and studentProfile.avatarUrl != null and !#strings.isEmpty(studentProfile.avatarUrl)}"
+                     th:src="@{${studentProfile.avatarUrl}}"
+                     alt="Ảnh đại diện sinh viên"
+                     class="rounded-circle border border-3 border-primary-subtle shadow-sm"
+                     style="width: 72px; height: 72px; object-fit: cover;"/>
+                <div th:if="${studentProfile == null or studentProfile.avatarUrl == null or #strings.isEmpty(studentProfile.avatarUrl)}"
+                     class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold shadow-sm border border-3 border-primary-subtle"
+                     style="width: 72px; height: 72px; font-size: 1.75rem;"
+                     th:text="${avatarInitial != null ? avatarInitial : 'S'}">
+                    S
+                </div>
+            </div>
+            <div>
+                <span class="badge bg-info-subtle text-info-emphasis mb-1">Khu vực /me/** — Chỉ dành cho STUDENT</span>
+                <h2 class="fw-bold mb-1">Trang chủ Sinh viên / Hồ sơ của tôi</h2>
+                <p class="text-secondary mb-0">
+                    Xin chào <strong th:text="${fullName != null ? fullName : currentUsername}">Sinh Viên</strong>
+                    (<span th:text="${currentUsername}">student@talentlink.demo</span>)!
+                </p>
+            </div>
+        </div>
 
         <!-- Thông tin hồ sơ tự động khởi tạo ở trạng thái Riêng tư -->
         <div th:if="${studentProfile != null}" class="p-3 rounded border bg-white mb-3">
@@ -41,7 +61,8 @@
                         <i class="bi bi-person-vcard me-1 text-primary"></i>
                         Hồ sơ cá nhân (Mã hồ sơ #<span th:text="${studentProfile.id}">1</span>)
                     </div>
-                    <div class="small text-muted mt-1">
+                    <div class="small text-muted mt-1"
+                         th:text="${studentProfile.headline != null and !#strings.isEmpty(studentProfile.headline) ? 'Vị trí mong muốn: ' + studentProfile.headline : 'Hồ sơ trống được tự động tạo khi đăng ký tài khoản sinh viên.'}">
                         Hồ sơ trống được tự động tạo khi đăng ký tài khoản sinh viên.
                     </div>
                 </div>
@@ -58,7 +79,7 @@
             </div>
         </div>
 
-        <div class="d-flex gap-2 mt-2">
+        <div class="d-flex flex-wrap gap-2 mt-2">
             <a th:href="@{/me/profile}" class="btn btn-primary">
                 <i class="bi bi-person-vcard me-1"></i>Hồ sơ của tôi (/me/profile)
             </a>

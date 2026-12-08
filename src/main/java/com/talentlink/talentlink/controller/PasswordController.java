@@ -47,6 +47,15 @@ public class PasswordController {
             Authentication authentication,
             RedirectAttributes redirectAttributes) {
 
+        // Kiểm tra mật khẩu mới không được trùng mật khẩu hiện tại (Review 27/11 - T4E7AAB)
+        if (!bindingResult.hasFieldErrors("newPassword")
+                && dto.getCurrentPassword() != null
+                && dto.getNewPassword() != null
+                && dto.getCurrentPassword().equals(dto.getNewPassword())) {
+            bindingResult.rejectValue("newPassword", "password.sameAsCurrent",
+                    "Mật khẩu mới không được trùng với mật khẩu hiện tại");
+        }
+
         // Kiểm tra mật khẩu mới và nhập lại mật khẩu mới khớp nhau
         if (!bindingResult.hasFieldErrors("confirmNewPassword")
                 && dto.getNewPassword() != null
@@ -103,7 +112,8 @@ public class PasswordController {
         String normalizedEmail = dto.getEmail().trim().toLowerCase();
         FlashMessageHelper.addInfo(redirectAttributes,
                 "Mã OTP 6 chữ số đã được sinh (hiệu lực 10 phút) và ghi ra Log Console của Server. Vui lòng xem log để nhập mã OTP.");
-        return "redirect:/reset-password?email=" + normalizedEmail;
+        redirectAttributes.addAttribute("email", normalizedEmail);
+        return "redirect:/reset-password";
     }
 
     // =========================================================================

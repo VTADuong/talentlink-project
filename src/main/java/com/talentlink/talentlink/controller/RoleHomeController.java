@@ -2,6 +2,7 @@ package com.talentlink.talentlink.controller;
 
 import com.talentlink.talentlink.entity.Profile;
 import com.talentlink.talentlink.repository.ProfileRepository;
+import com.talentlink.talentlink.service.AvatarService;
 import com.talentlink.talentlink.service.CustomUserPrincipal;
 import java.util.Optional;
 import org.springframework.security.core.Authentication;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class RoleHomeController {
 
     private final ProfileRepository profileRepository;
+    private final AvatarService avatarService;
 
-    public RoleHomeController(ProfileRepository profileRepository) {
+    public RoleHomeController(ProfileRepository profileRepository, AvatarService avatarService) {
         this.profileRepository = profileRepository;
+        this.avatarService = avatarService;
     }
 
     @GetMapping({"/admin", "/admin/dashboard"})
@@ -40,15 +43,19 @@ public class RoleHomeController {
 
     @GetMapping({"/me", "/me/dashboard"})
     public String studentHome(Authentication authentication, Model model) {
-        model.addAttribute("currentUsername", authentication != null ? authentication.getName() : "student01@talentlink.demo");
+        String currentUsername = authentication != null ? authentication.getName() : "student01@talentlink.demo";
+        model.addAttribute("currentUsername", currentUsername);
         model.addAttribute("roleLabel", "STUDENT (Sinh viên / Ứng viên)");
 
+        String displayName = currentUsername;
         if (authentication != null && authentication.getPrincipal() instanceof CustomUserPrincipal principal) {
-            model.addAttribute("fullName", principal.getFullName());
+            displayName = principal.getFullName();
+            model.addAttribute("fullName", displayName);
             Optional<Profile> profileOpt = profileRepository.findByUserId(principal.getId());
             profileOpt.ifPresent(profile -> model.addAttribute("studentProfile", profile));
         }
 
+        model.addAttribute("avatarInitial", avatarService.extractInitialFromName(displayName));
         return "dashboard/student-home";
     }
 }
