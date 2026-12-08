@@ -42,7 +42,10 @@
                     </div>
 
                 <div sec:authorize="hasRole('PARTNER')" class="d-flex flex-wrap gap-2">
-                    <a th:href="@{/partner/company}" class="btn btn-primary px-4">
+                    <a th:href="@{/partner/candidates}" class="btn btn-primary px-4">
+                        <i class="bi bi-search me-1"></i>Tìm ứng viên Công khai (/partner/candidates)
+                    </a>
+                    <a th:href="@{/partner/company}" class="btn btn-warning text-dark fw-semibold px-4">
                         <i class="bi bi-building-fill-gear me-1"></i>Thông tin công ty (/partner/company)
                     </a>
                     <a th:href="@{/partner/dashboard}" class="btn btn-outline-primary px-4">

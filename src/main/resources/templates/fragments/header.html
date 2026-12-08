@@ -48,11 +48,16 @@
                                 <i class="bi bi-building-check me-1"></i>Bảng điều khiển Đối tác
                             </a>
                         </li>
-                    <li class="nav-item" sec:authorize="hasRole('PARTNER')">
-                        <a class="nav-link" th:href="@{/partner/company}">
-                            <i class="bi bi-building-fill-gear me-1"></i>Thông tin công ty
-                        </a>
-                    </li>
+                        <li class="nav-item" sec:authorize="hasRole('PARTNER')">
+                            <a class="nav-link" th:href="@{/partner/candidates}">
+                                <i class="bi bi-search me-1"></i>Tìm ứng viên
+                            </a>
+                        </li>
+                        <li class="nav-item" sec:authorize="hasRole('PARTNER')">
+                            <a class="nav-link" th:href="@{/partner/company}">
+                                <i class="bi bi-building-fill-gear me-1"></i>Thông tin công ty
+                            </a>
+                        </li>
 
                         <!-- Menu dành cho QUẢN TRỊ VIÊN (ROLE_ADMIN) -->
                         <li class="nav-item" sec:authorize="hasRole('ADMIN')">

@@ -33,7 +33,10 @@
             <strong th:text="${roleLabel}">PARTNER</strong> và được chuyển hướng tự động về trang chủ Đối tác.
         </p>
         <div class="d-flex flex-wrap gap-2 mt-2">
-            <a th:href="@{/partner/company}" class="btn btn-primary fw-semibold">
+            <a th:href="@{/partner/candidates}" class="btn btn-primary fw-semibold">
+                <i class="bi bi-search me-1"></i>Tìm ứng viên Công khai (/partner/candidates)
+            </a>
+            <a th:href="@{/partner/company}" class="btn btn-warning text-dark fw-semibold">
                 <i class="bi bi-building-fill-gear me-1"></i>Thông tin công ty (/partner/company)
             </a>
             <a th:href="@{/change-password}" class="btn btn-outline-primary">

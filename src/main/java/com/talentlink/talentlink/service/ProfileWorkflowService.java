@@ -122,9 +122,10 @@ public class ProfileWorkflowService {
                     "/me/profile");
         }
 
-        // 3. Chuyển sang trạng thái Chờ duyệt (PENDING)
+        // 3. Chuyển sang trạng thái Chờ duyệt (PENDING) và đồng bộ điểm hoàn thiện hồ sơ
         LocalDateTime now = LocalDateTime.now();
         profile.setApprovalStatus(ProfileApprovalStatus.PENDING.name());
+        profile.setCompletenessScore(completeness.getPercentage());
         profile.setVisibility("PRIVATE");
         profile.setOpenToWork(false);
         profile.setSubmittedAt(now);

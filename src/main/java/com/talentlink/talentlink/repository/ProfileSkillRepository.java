@@ -1,6 +1,7 @@
 package com.talentlink.talentlink.repository;
 
 import com.talentlink.talentlink.entity.ProfileSkill;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,6 +15,8 @@ public interface ProfileSkillRepository extends JpaRepository<ProfileSkill, Long
     boolean existsBySkillId(Long skillId);
 
     List<ProfileSkill> findByProfileId(Long profileId);
+
+    List<ProfileSkill> findByProfileIdIn(Collection<Long> profileIds);
 
     boolean existsByProfileIdAndSkillId(Long profileId, Long skillId);
 

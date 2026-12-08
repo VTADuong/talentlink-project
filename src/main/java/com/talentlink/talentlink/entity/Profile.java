@@ -64,6 +64,9 @@ public class Profile {
     @Column(name = "approval_status", nullable = false, length = 25)
     private String approvalStatus = "DRAFT";
 
+    @Column(name = "completeness_score", nullable = false)
+    private Integer completenessScore = 0;
+
     @Column(name = "rejection_reason", columnDefinition = "TEXT")
     private String rejectionReason;
 
@@ -201,6 +204,14 @@ public class Profile {
 
     public void setApprovalStatus(String approvalStatus) {
         this.approvalStatus = approvalStatus;
+    }
+
+    public Integer getCompletenessScore() {
+        return completenessScore != null ? completenessScore : 0;
+    }
+
+    public void setCompletenessScore(Integer completenessScore) {
+        this.completenessScore = completenessScore != null ? completenessScore : 0;
     }
 
     public String getRejectionReason() {
