@@ -10,6 +10,7 @@ import com.talentlink.talentlink.dto.ProjectDto;
 import com.talentlink.talentlink.entity.Certificate;
 import com.talentlink.talentlink.entity.Education;
 import com.talentlink.talentlink.entity.Profile;
+import com.talentlink.talentlink.entity.ProfileApprovalStatus;
 import com.talentlink.talentlink.entity.Project;
 import com.talentlink.talentlink.entity.Skill;
 import com.talentlink.talentlink.entity.User;
@@ -20,6 +21,7 @@ import com.talentlink.talentlink.service.MyProfileService;
 import com.talentlink.talentlink.service.MySkillService;
 import com.talentlink.talentlink.service.ProfileCompletenessService;
 import com.talentlink.talentlink.service.ProfilePreviewService;
+import com.talentlink.talentlink.service.ProfileWorkflowService;
 import com.talentlink.talentlink.service.ProjectService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -57,6 +59,7 @@ public class MyProfileController {
     private final AvatarService avatarService;
     private final ProfilePreviewService profilePreviewService;
     private final ProfileCompletenessService profileCompletenessService;
+    private final ProfileWorkflowService profileWorkflowService;
 
     public MyProfileController(
             MyProfileService myProfileService,
@@ -66,7 +69,8 @@ public class MyProfileController {
             CertificateService certificateService,
             AvatarService avatarService,
             ProfilePreviewService profilePreviewService,
-            ProfileCompletenessService profileCompletenessService) {
+            ProfileCompletenessService profileCompletenessService,
+            ProfileWorkflowService profileWorkflowService) {
         this.myProfileService = myProfileService;
         this.educationService = educationService;
         this.mySkillService = mySkillService;
@@ -75,6 +79,7 @@ public class MyProfileController {
         this.avatarService = avatarService;
         this.profilePreviewService = profilePreviewService;
         this.profileCompletenessService = profileCompletenessService;
+        this.profileWorkflowService = profileWorkflowService;
     }
 
     @GetMapping("/profile")
@@ -97,6 +102,34 @@ public class MyProfileController {
         ProfilePreviewDto preview = profilePreviewService.getMyProfilePreview(currentEmail);
         model.addAttribute("preview", preview);
         return "me/profile-preview";
+    }
+
+    // =========================================================================
+    // LUỒNG GỬI DUYỆT & RÚT CÔNG KHAI HỒ SƠ (Task T4E7AAE)
+    // =========================================================================
+
+    @PostMapping("/profile/submit-approval")
+    public String submitProfileForApproval(
+            Authentication authentication,
+            RedirectAttributes redirectAttributes) {
+
+        String currentEmail = authentication.getName();
+        profileWorkflowService.submitForApproval(currentEmail);
+        FlashMessageHelper.addSuccess(redirectAttributes,
+                "Đã gửi hồ sơ sang trạng thái [Chờ duyệt] thành công! Quản trị viên sẽ sớm kiểm duyệt hồ sơ của bạn.");
+        return "redirect:/me/profile";
+    }
+
+    @PostMapping("/profile/withdraw-private")
+    public String withdrawProfileToPrivate(
+            Authentication authentication,
+            RedirectAttributes redirectAttributes) {
+
+        String currentEmail = authentication.getName();
+        profileWorkflowService.withdrawToPrivate(currentEmail);
+        FlashMessageHelper.addWarning(redirectAttributes,
+                "Đã rút hồ sơ về trạng thái [Riêng tư]! Hồ sơ của bạn hiện không còn hiển thị với Đối tác tuyển dụng.");
+        return "redirect:/me/profile";
     }
 
     @PostMapping("/profile")
@@ -464,18 +497,30 @@ public class MyProfileController {
         List<Project> projects = projectService.listMyProjects(currentEmail);
         List<Certificate> certificates = certificateService.listMyCertificates(currentEmail);
 
+        int skillCount = selectedSkillIds != null ? selectedSkillIds.size() : 0;
         ProfileCompletenessDto completeness = profileCompletenessService.calculate(
                 currentUser,
                 myProfile,
                 educations != null ? educations.size() : 0,
-                selectedSkillIds != null ? selectedSkillIds.size() : 0,
+                skillCount,
                 projects != null ? projects.size() : 0,
                 certificates != null ? certificates.size() : 0
         );
 
+        ProfileApprovalStatus approvalStatus = ProfileApprovalStatus.fromCode(
+                myProfile != null ? myProfile.getApprovalStatus() : "DRAFT");
+        boolean meetsSubmitCriteria = completeness != null
+                && completeness.getPercentage() >= ProfileWorkflowService.MIN_COMPLETENESS_TO_SUBMIT
+                && skillCount >= ProfileWorkflowService.MIN_SKILLS_TO_SUBMIT;
+
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("myProfile", myProfile);
         model.addAttribute("completeness", completeness);
+        model.addAttribute("approvalStatus", approvalStatus);
+        model.addAttribute("skillCount", skillCount);
+        model.addAttribute("minCompletenessToSubmit", ProfileWorkflowService.MIN_COMPLETENESS_TO_SUBMIT);
+        model.addAttribute("minSkillsToSubmit", ProfileWorkflowService.MIN_SKILLS_TO_SUBMIT);
+        model.addAttribute("meetsSubmitCriteria", meetsSubmitCriteria);
         model.addAttribute("avatarInitial",
                 avatarService.extractInitialFromName(currentUser != null ? currentUser.getFullName() : null));
         model.addAttribute("educations", educations);

@@ -57,6 +57,7 @@ import com.talentlink.talentlink.service.MySkillService;
 import com.talentlink.talentlink.service.PasswordService;
 import com.talentlink.talentlink.service.ProfileCompletenessService;
 import com.talentlink.talentlink.service.ProfilePreviewService;
+import com.talentlink.talentlink.service.ProfileWorkflowService;
 import com.talentlink.talentlink.service.ProjectService;
 import com.talentlink.talentlink.service.StudentRegistrationService;
 import java.time.LocalDate;
@@ -142,8 +143,11 @@ class Sprint1ControllerMockMvcTest {
         @MockitoBean
         private ProfilePreviewService profilePreviewService;
 
+        @MockitoBean
+        private ProfileCompletenessService profileCompletenessService;
+
     @MockitoBean
-    private ProfileCompletenessService profileCompletenessService;
+    private ProfileWorkflowService profileWorkflowService;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -195,8 +199,8 @@ class Sprint1ControllerMockMvcTest {
                                                 "bg-warning",
                                                 2,
                                                 6,
-                                                List.of(new MissingSectionItem("Dự án cá nhân", "Thêm tối thiểu 1 dự án", 20, "section-projects"))
-                                ));
+                                                List.of(new MissingSectionItem("Dự án cá nhân",
+                                                                "Thêm tối thiểu 1 dự án", 20, "section-projects"))));
         }
 
         @Test
@@ -434,16 +438,36 @@ class Sprint1ControllerMockMvcTest {
                                 .andExpect(content().string(not(containsString("0901234501"))));
         }
 
+        @Test
+        @DisplayName("29. Mức hoàn thiện hồ sơ (/me/profile): Hiển thị thanh tiến độ % và danh sách phần còn thiếu có link nhảy đúng mục (T4E7AAD)")
+        void myProfile_RendersCompletenessProgressBarAndMissingSectionAnchors() throws Exception {
+                mockMvc.perform(get("/me/profile")
+                                .with(user("student01@talentlink.demo").roles("STUDENT")))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("me/profile"))
+                                .andExpect(content().string(containsString("Mức hoàn thiện hồ sơ")))
+                                .andExpect(content().string(containsString("40%")))
+                                .andExpect(content().string(containsString("#section-projects")))
+                                .andExpect(content().string(containsString("+20%")));
+        }
+
     @Test
-    @DisplayName("29. Mức hoàn thiện hồ sơ (/me/profile): Hiển thị thanh tiến độ % và danh sách phần còn thiếu có link nhảy đúng mục (T4E7AAD)")
-    void myProfile_RendersCompletenessProgressBarAndMissingSectionAnchors() throws Exception {
-        mockMvc.perform(get("/me/profile")
-                        .with(user("student01@talentlink.demo").roles("STUDENT")))
-                .andExpect(status().isOk())
-                .andExpect(view().name("me/profile"))
-                .andExpect(content().string(containsString("Mức hoàn thiện hồ sơ")))
-                .andExpect(content().string(containsString("40%")))
-                .andExpect(content().string(containsString("#section-projects")))
-                .andExpect(content().string(containsString("+20%")));
+    @DisplayName("30. Gửi duyệt & Rút về Riêng tư (/me/profile/submit-approval & withdraw-private): Chuyển hướng /me/profile thành công (T4E7AAE)")
+    void profileWorkflowEndpoints_SubmitAndWithdraw_RedirectToProfile() throws Exception {
+        mockMvc.perform(post("/me/profile/submit-approval")
+                        .with(user("student01@talentlink.demo").roles("STUDENT"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/me/profile"));
+
+        verify(profileWorkflowService).submitForApproval("student01@talentlink.demo");
+
+        mockMvc.perform(post("/me/profile/withdraw-private")
+                        .with(user("student01@talentlink.demo").roles("STUDENT"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/me/profile"));
+
+        verify(profileWorkflowService).withdrawToPrivate("student01@talentlink.demo");
     }
 }

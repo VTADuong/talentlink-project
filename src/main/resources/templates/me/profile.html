@@ -126,6 +126,90 @@
                 <i class="bi bi-patch-check-fill fs-5"></i>
                 <span>Tuyệt vời! Bạn đã hoàn thiện đủ <strong>100%</strong> cả 6 phần của hồ sơ năng lực.</span>
             </div>
+
+            <!-- LUỒNG TRẠNG THÁI DUYỆT & NÚT GỬI DUYỆT / RÚT RIÊNG TƯ (Task T4E7AAE) -->
+            <div class="mt-3 pt-3 border-top" id="profileWorkflowSection">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                            <span class="fw-bold small text-dark">Trạng thái duyệt hồ sơ:</span>
+                            <span th:if="${approvalStatus != null and approvalStatus.name() == 'DRAFT'}"
+                                  class="badge bg-secondary px-3 py-1">
+                                <i class="bi bi-lock-fill me-1"></i>Riêng tư (DRAFT)
+                            </span>
+                            <span th:if="${approvalStatus != null and approvalStatus.name() == 'PENDING'}"
+                                  class="badge bg-warning text-dark px-3 py-1">
+                                <i class="bi bi-hourglass-split me-1"></i>Chờ duyệt (PENDING)
+                            </span>
+                            <span th:if="${approvalStatus != null and approvalStatus.name() == 'APPROVED'}"
+                                  class="badge bg-success px-3 py-1">
+                                <i class="bi bi-globe2 me-1"></i>Công khai (APPROVED)
+                            </span>
+                            <span th:if="${approvalStatus != null and approvalStatus.name() == 'REJECTED'}"
+                                  class="badge bg-danger px-3 py-1">
+                                <i class="bi bi-x-octagon-fill me-1"></i>Bị từ chối (REJECTED)
+                            </span>
+                        </div>
+                        <div class="small text-muted">
+                            Luồng chuẩn: <code>Riêng tư</code> &rarr; <code>Chờ duyệt</code> &rarr; <code>Công khai / Bị từ chối</code>.
+                            Điều kiện gửi duyệt:
+                            <span th:class="${completeness.percentage >= minCompletenessToSubmit ? 'text-success fw-semibold' : 'text-danger fw-semibold'}">
+                                Hoàn thiện &ge; <span th:text="${minCompletenessToSubmit}">60</span>%
+                                (hiện <span th:text="${completeness.percentage}">0</span>%)
+                            </span>
+                            &amp;
+                            <span th:class="${skillCount != null and skillCount >= minSkillsToSubmit ? 'text-success fw-semibold' : 'text-danger fw-semibold'}">
+                                &ge; <span th:text="${minSkillsToSubmit}">3</span> kỹ năng
+                                (hiện <span th:text="${skillCount != null ? skillCount : 0}">0</span>)
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <!-- Nút Gửi duyệt (chỉ hiện khi đang Riêng tư hoặc Bị từ chối) -->
+                        <form th:if="${approvalStatus == null or approvalStatus.name() == 'DRAFT' or approvalStatus.name() == 'REJECTED'}"
+                              th:action="@{/me/profile/submit-approval}"
+                              method="post"
+                              class="m-0">
+                            <input type="hidden" th:if="${_csrf != null}"
+                                   th:name="${_csrf.parameterName}"
+                                   th:value="${_csrf.token}"/>
+                            <button type="submit"
+                                    class="btn btn-success btn-sm fw-semibold px-3">
+                                <i class="bi bi-send-check-fill me-1"></i>
+                                <span th:text="${approvalStatus != null and approvalStatus.name() == 'REJECTED' ? 'Sửa xong — Gửi duyệt lại' : 'Gửi duyệt công khai'}">
+                                    Gửi duyệt công khai
+                                </span>
+                            </button>
+                        </form>
+
+                        <!-- Nút Rút về Riêng tư (bất kỳ lúc nào khi không ở trạng thái Riêng tư) -->
+                        <form th:if="${approvalStatus != null and approvalStatus.name() != 'DRAFT'}"
+                              th:action="@{/me/profile/withdraw-private}"
+                              method="post"
+                              class="m-0"
+                              onsubmit="return confirm('Bạn có chắc chắn muốn rút hồ sơ về trạng thái Riêng tư không?');">
+                            <input type="hidden" th:if="${_csrf != null}"
+                                   th:name="${_csrf.parameterName}"
+                                   th:value="${_csrf.token}"/>
+                            <button type="submit"
+                                    class="btn btn-outline-secondary btn-sm fw-semibold px-3">
+                                <i class="bi bi-eye-slash-fill me-1"></i>Rút về Riêng tư
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Thông báo lý do từ chối nếu hồ sơ đang ở trạng thái Bị từ chối -->
+                <div th:if="${approvalStatus != null and approvalStatus.name() == 'REJECTED'}"
+                     class="alert alert-danger py-2 px-3 mt-2 mb-0 small">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i>
+                    <strong>Hồ sơ bị từ chối:</strong>
+                    <span th:text="${myProfile != null and myProfile.rejectionReason != null and !#strings.isEmpty(myProfile.rejectionReason) ? myProfile.rejectionReason : 'Vui lòng rà soát lại thông tin hồ sơ, cập nhật đầy đủ rồi bấm Gửi duyệt lại.'}">
+                        Lý do từ chối
+                    </span>
+                </div>
+            </div>
         </div>
     </div>
 

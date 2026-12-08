@@ -64,6 +64,9 @@ public class Profile {
     @Column(name = "approval_status", nullable = false, length = 25)
     private String approvalStatus = "DRAFT";
 
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
+
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
@@ -198,6 +201,14 @@ public class Profile {
 
     public void setApprovalStatus(String approvalStatus) {
         this.approvalStatus = approvalStatus;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
     }
 
     public LocalDateTime getSubmittedAt() {
