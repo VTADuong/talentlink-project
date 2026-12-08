@@ -15,6 +15,10 @@
             <i class="bi bi-building-check text-warning me-2"></i>TalentLink Partner
         </a>
         <div class="d-flex align-items-center gap-2">
+            <a th:href="@{/partner/interviews}" class="btn btn-info text-dark btn-sm fw-semibold">
+                <i class="bi bi-calendar-check-fill me-1"></i>Yêu cầu phỏng vấn
+                (<span th:text="${interviewTotalCount != null ? interviewTotalCount : 0}">0</span>)
+            </a>
             <a th:href="@{/partner/shortlist}" class="btn btn-warning text-dark btn-sm fw-semibold">
                 <i class="bi bi-bookmark-star-fill me-1"></i>Shortlist của tôi
                 (<span th:text="${shortlistTotalCount != null ? shortlistTotalCount : 0}">0</span>)
@@ -152,6 +156,116 @@
                     <input type="hidden" name="redirectUrl" th:value="${currentDetailUrl}"/>
                 </form>
             </div>
+        </div>
+    </div>
+
+    <!-- KHỐI GỬI YÊU CẦU PHỎNG VẤN CHO ỨNG VIÊN (Task T4E7AB4) -->
+    <div class="card border-0 shadow-sm mb-4" id="interviewRequestCard">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-calendar-plus-fill text-primary me-2"></i>Gửi yêu cầu phỏng vấn tới ứng viên
+                    </h6>
+                    <span class="small text-muted">
+                        Đề xuất vị trí, hình thức (Online / Offline), thời gian dự kiến (sau hiện tại) và lời nhắn tới ứng viên.
+                    </span>
+                </div>
+                <a th:href="@{/partner/interviews}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-list-ul me-1"></i>Danh sách yêu cầu của tôi
+                </a>
+            </div>
+
+            <!-- Đã có yêu cầu đang xử lý cho cùng ứng viên -> Không cho gửi mới -->
+            <div th:if="${activeInterviewRequest != null}" class="alert alert-info mb-0 small">
+                <div class="fw-bold mb-1">
+                    <i class="bi bi-hourglass-split me-1"></i>
+                    Bạn đang có một yêu cầu phỏng vấn đang xử lý với ứng viên này (không thể gửi thêm yêu cầu mới):
+                </div>
+                <div class="d-flex flex-wrap gap-3 mt-1">
+                    <span><strong>Vị trí:</strong> <span th:text="${activeInterviewRequest.positionTitle}">Java Fresher</span></span>
+                    <span><strong>Hình thức:</strong> <span th:text="${activeInterviewRequest.interviewMode == 'ONLINE' ? 'Trực tuyến (Online)' : 'Trực tiếp (Offline)'}">Online</span></span>
+                    <span><strong>Thời gian đề xuất:</strong>
+                        <span th:text="${#temporals.format(activeInterviewRequest.proposedTime, 'dd/MM/yyyy HH:mm')}">15/12/2026 09:00</span>
+                    </span>
+                    <span><strong>Trạng thái:</strong>
+                        <span class="badge bg-warning text-dark" th:if="${activeInterviewRequest.status == 'PENDING'}">Chờ phản hồi</span>
+                        <span class="badge bg-success" th:if="${activeInterviewRequest.status == 'ACCEPTED'}">Đã chấp nhận</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Form gửi yêu cầu phỏng vấn mới -->
+            <form th:if="${activeInterviewRequest == null}"
+                  th:action="@{/partner/candidates/{id}/interview-request(id=${preview.profileId})}"
+                  th:object="${interviewRequestForm}"
+                  method="post"
+                  novalidate>
+                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="backUrl" th:value="${backUrl}"/>
+
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label for="positionTitle" class="form-label small fw-semibold">
+                            Vị trí tuyển dụng phỏng vấn <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="positionTitle" th:field="*{positionTitle}"
+                               class="form-control form-control-sm"
+                               th:classappend="${#fields.hasErrors('positionTitle')} ? 'is-invalid'"
+                               placeholder="VD: Java Backend Fresher, Thực tập sinh Spring Boot..." required>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('positionTitle')}" th:errors="*{positionTitle}">
+                            Vui lòng nhập vị trí
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="interviewMode" class="form-label small fw-semibold">
+                            Hình thức phỏng vấn <span class="text-danger">*</span>
+                        </label>
+                        <select id="interviewMode" th:field="*{interviewMode}"
+                                class="form-select form-select-sm"
+                                th:classappend="${#fields.hasErrors('interviewMode')} ? 'is-invalid'" required>
+                            <option value="ONLINE">Trực tuyến (Online)</option>
+                            <option value="OFFLINE">Trực tiếp tại văn phòng (Offline)</option>
+                        </select>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('interviewMode')}" th:errors="*{interviewMode}">
+                            Chọn hình thức
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="proposedTime" class="form-label small fw-semibold">
+                            Thời gian đề xuất (sau hiện tại) <span class="text-danger">*</span>
+                        </label>
+                        <input type="datetime-local" id="proposedTime" name="proposedTime"
+                               th:value="${interviewRequestForm != null and interviewRequestForm.proposedTime != null ? #temporals.format(interviewRequestForm.proposedTime, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                               class="form-control form-control-sm"
+                               th:classappend="${#fields.hasErrors('proposedTime')} ? 'is-invalid'" required>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('proposedTime')}" th:errors="*{proposedTime}">
+                            Thời gian đề xuất phải sau hiện tại
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="interviewNote" class="form-label small fw-semibold">
+                            Ghi chú / Thông tin buổi phỏng vấn (link họp dự kiến, địa chỉ văn phòng, nội dung trao đổi...)
+                        </label>
+                        <textarea id="interviewNote" th:field="*{note}" rows="2" maxlength="1500"
+                                  class="form-control form-control-sm"
+                                  th:classappend="${#fields.hasErrors('note')} ? 'is-invalid'"
+                                  placeholder="VD: Buổi phỏng vấn kỹ thuật kéo dài 45 phút qua Google Meet, nội dung Java Core & Spring Boot..."></textarea>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('note')}" th:errors="*{note}">
+                            Ghi chú quá dài
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold px-3">
+                        <i class="bi bi-send-fill me-1"></i>Gửi yêu cầu phỏng vấn
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
