@@ -72,6 +72,10 @@
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <h3 class="fw-bold text-dark mb-0" th:text="${preview.fullName}">Sinh Viên Demo</h3>
                         <span class="badge bg-success">Hồ sơ Công khai</span>
+                        <a th:href="@{/partner/candidates/{id}/pdf(id=${preview.profileId})}"
+                           class="btn btn-outline-danger btn-sm fw-semibold ms-auto">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i>Tải hồ sơ PDF
+                        </a>
                     </div>
                     <div class="fs-5 text-primary fw-semibold mt-1" th:text="${preview.desiredPosition}">Vị trí mong muốn</div>
                     <div class="small text-secondary mt-1">

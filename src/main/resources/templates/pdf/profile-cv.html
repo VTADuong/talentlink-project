@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${'Hồ sơ ứng viên — ' + preview.fullName}">Hồ sơ ứng viên — TalentLink</title>
+    <style>
+        @page { size: A4; margin: 14mm; }
+        body { font-family: 'VietnameseFont', Arial, sans-serif; color: #0f172a; font-size: 11pt; line-height: 1.45; }
+    </style>
+</head>
+<body>
+
+<div data-pdf-role="title" th:text="${preview.fullName}">Nguyễn Văn Demo</div>
+<div data-pdf-role="subtitle"
+     th:text="${preview.desiredPosition != null and !#strings.isEmpty(preview.desiredPosition) ? preview.desiredPosition : 'Ứng viên Công nghệ Thông tin'}">
+    Java Backend Fresher
+</div>
+
+<div data-pdf-role="meta"
+     th:text="${'Địa điểm làm việc: ' + (preview.desiredLocation != null and !#strings.isEmpty(preview.desiredLocation) ? preview.desiredLocation : 'Linh hoạt') + (preview.dateOfBirth != null ? '  |  Ngày sinh: ' + #temporals.format(preview.dateOfBirth, 'dd/MM/yyyy') : '')}">
+    Địa điểm làm việc: Hà Nội
+</div>
+
+<!-- Thông tin liên hệ: CHỈ hiển thị trên bản Sinh viên tự tải (includeContactInfo = true). Bản Đối tác tuyệt đối KHÔNG có -->
+<div th:if="${includeContactInfo}" data-pdf-role="meta"
+     th:text="${'Email: ' + (contactEmail != null ? contactEmail : '') + (contactPhone != null and !#strings.isEmpty(contactPhone) ? '  |  Số điện thoại: ' + contactPhone : '')}">
+    Email: student01@talentlink.demo
+</div>
+<div th:if="${!includeContactInfo}" data-pdf-role="privacy">
+    Bản hồ sơ dành cho Đối tác tuyển dụng — Thông tin liên hệ (Email, Số điện thoại) được ẩn để bảo vệ quyền riêng tư ứng viên.
+</div>
+
+<!-- 1. GIỚI THIỆU BẢN THÂN -->
+<div data-pdf-role="section">GIỚI THIỆU BẢN THÂN</div>
+<div data-pdf-role="body"
+     th:text="${preview.bio != null and !#strings.isEmpty(preview.bio) ? preview.bio : 'Ứng viên chưa cập nhật giới thiệu bản thân.'}">
+    Giới thiệu bản thân
+</div>
+
+<!-- 2. KỸ NĂNG CHUYÊN MÔN -->
+<div data-pdf-role="section">KỸ NĂNG CHUYÊN MÔN</div>
+<div th:if="${preview.groupedSkills == null or #maps.isEmpty(preview.groupedSkills)}" data-pdf-role="body">
+    Chưa cập nhật kỹ năng.
+</div>
+<th:block th:each="entry : ${preview.groupedSkills}">
+    <div data-pdf-role="bullet"
+         th:text="${entry.key + ': ' + #strings.listJoin(entry.value.![skillName + ' (' + proficiencyLevel + '/5★)'], ', ')}">
+        Ngôn ngữ: Java (4/5★)
+    </div>
+</th:block>
+
+<!-- 3. HỌC VẤN -->
+<div data-pdf-role="section">HỌC VẤN</div>
+<div th:if="${#lists.isEmpty(preview.educations)}" data-pdf-role="body">
+    Chưa cập nhật học vấn.
+</div>
+<th:block th:each="edu : ${preview.educations}">
+    <div data-pdf-role="heading" th:text="${edu.schoolName}">Trường Đại học</div>
+    <div data-pdf-role="subheading"
+         th:text="${(edu.degree != null and !#strings.isEmpty(edu.degree) ? edu.degree + ' - ' : '') + (edu.major != null ? edu.major : '') + (edu.gpa != null ? '  |  GPA: ' + edu.gpa + '/4.0' : '') + (edu.startDate != null ? '  |  ' + #temporals.format(edu.startDate, 'MM/yyyy') + ' - ' + (edu.endDate != null ? #temporals.format(edu.endDate, 'MM/yyyy') : 'Hiện tại') : '')}">
+        Kỹ sư - Kỹ thuật Phần mềm
+    </div>
+    <div th:if="${edu.description != null and !#strings.isEmpty(edu.description)}"
+         data-pdf-role="body" th:text="${edu.description}">Mô tả học vấn</div>
+</th:block>
+
+<!-- 4. DỰ ÁN CÁ NHÂN -->
+<div data-pdf-role="section">DỰ ÁN CÁ NHÂN</div>
+<div th:if="${#lists.isEmpty(preview.projects)}" data-pdf-role="body">
+    Chưa cập nhật dự án cá nhân.
+</div>
+<th:block th:each="proj : ${preview.projects}">
+    <div data-pdf-role="heading"
+         th:text="${proj.projectName + (proj.roleInProject != null and !#strings.isEmpty(proj.roleInProject) ? ' — ' + proj.roleInProject : '')}">
+        Tên dự án
+    </div>
+    <div th:if="${proj.techStack != null and !#strings.isEmpty(proj.techStack)}"
+         data-pdf-role="subheading" th:text="${'Công nghệ: ' + proj.techStack}">Công nghệ</div>
+    <div th:if="${proj.description != null and !#strings.isEmpty(proj.description)}"
+         data-pdf-role="body" th:text="${proj.description}">Mô tả dự án</div>
+    <div th:if="${proj.githubUrl != null and !#strings.isEmpty(proj.githubUrl)}"
+         data-pdf-role="bullet"
+         th:text="${'GitHub: ' + proj.githubUrl + (proj.demoUrl != null and !#strings.isEmpty(proj.demoUrl) ? '  |  Demo: ' + proj.demoUrl : '')}">
+        GitHub
+    </div>
+</th:block>
+
+<!-- 5. CHỨNG CHỈ -->
+<div data-pdf-role="section">CHỨNG CHỈ</div>
+<div th:if="${#lists.isEmpty(preview.certificates)}" data-pdf-role="body">
+    Chưa cập nhật chứng chỉ.
+</div>
+<th:block th:each="cert : ${preview.certificates}">
+    <div data-pdf-role="bullet"
+         th:text="${cert.certificateName + ' — ' + cert.issuingOrganization + (cert.issueDate != null ? ' (Ngày cấp: ' + #temporals.format(cert.issueDate, 'dd/MM/yyyy') + ')' : '')}">
+        Chứng chỉ
+    </div>
+</th:block>
+
+</body>
+</html>
