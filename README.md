@@ -1,5 +1,7 @@
 # TalentLink — Nền tảng Kết nối Sinh viên & Doanh nghiệp Tuyển dụng
 
+[![TalentLink CI](https://github.com/VTADuong/talentlink-project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VTADuong/talentlink-project/actions/workflows/ci.yml)
+
 **TalentLink** là hệ thống web kết nối **Sinh viên (Ứng viên)** với **Đối tác tuyển dụng (Doanh nghiệp)** dưới sự kiểm duyệt và điều phối minh bạch của **Quản trị viên**, xây dựng bằng **Spring Boot 4 (Java 17)**, **Thymeleaf**, **Spring Security 6**, **Spring Data JPA**, **MySQL** và **Flyway Migration**.
 
 ---
@@ -20,7 +22,8 @@
 - **Framework:** Spring Boot 4.2.0 (Web MVC, Thymeleaf, Spring Security 6, Spring Data JPA, Bean Validation)
 - **Cơ sở dữ liệu:** MySQL 8.0+ & Flyway Migration (`src/main/resources/db/migration`)
 - **Giao diện:** Bootstrap 5.3, Bootstrap Icons, Chart.js 4, Responsive 375px & 1366px
-- **Kiểm thử:** JUnit 5, Mockito, Spring MockMvc (**129/129 bài kiểm thử tự động PASSED**)
+- **Kiểm thử:** JUnit 5, Mockito, Spring MockMvc, Testcontainers MySQL 8.4 (**136+ bài kiểm thử tự động + Integration Test MySQL thật**)
+- **Đóng gói & CI/CD:** Multi-stage `Dockerfile`, `docker-compose.yml` (App + MySQL 8.4 bằng 1 lệnh), GitHub Actions CI (`.github/workflows/ci.yml`)
 
 ```text
 src/
@@ -96,6 +99,22 @@ $env:DB_NAME="talentlink_db"
 ./mvnw test
 ```
 
+### Chạy nhanh App + MySQL bằng Docker Compose (chỉ 1 lệnh)
+Nếu máy đã cài **Docker Desktop** (hoặc **Docker Engine + Compose v2**), chỉ cần chạy duy nhất 1 lệnh tại thư mục gốc dự án:
+```bash
+docker compose up --build
+```
+- Docker Compose sẽ tự động khởi chạy **MySQL 8.4** (UTF-8 `utf8mb4`), chờ database sẵn sàng (`service_healthy`), build **TalentLink App (Java 17)** và mở tại **`http://localhost:8080/`**.
+- Dừng ứng dụng và xóa dữ liệu volume:
+```bash
+docker compose down -v
+```
+
+### Tích hợp liên tục (GitHub Actions CI)
+- Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) tự động chạy khi mở **Pull Request** hoặc đẩy mã lên **`main`**:
+  1. **`build-and-test`**: Build bằng JDK 17, chạy toàn bộ Unit Test + MockMvc + Integration Test Testcontainers trên MySQL 8.4 thật, đóng gói JAR và lưu Surefire Reports.
+  2. **`docker-compose-smoke`**: Kiểm tra cú pháp `docker-compose.yml`, build & khởi chạy `docker compose up -d --build`, xác minh ứng dụng phản hồi HTTP `200` tại `/login` rồi dọn dẹp container.
+
 ---
 
 ## 4. Tài khoản mẫu cho từng vai trò
@@ -141,4 +160,5 @@ $env:DB_NAME="talentlink_db"
 - 📱 **[Báo cáo Responsive 375px/1366px & chuẩn hóa câu chữ (`docs/responsive-and-copy-review.md`)](docs/responsive-and-copy-review.md)**
 - 📊 **[Công thức tính % hoàn thiện hồ sơ (`docs/profile-completeness-formula.md`)](docs/profile-completeness-formula.md)**
 - ⚡ **[Chứng minh truy vấn gộp 1 SQL không N+1 (`docs/t4e7aac-profile-preview-sql-proof.md`)](docs/t4e7aac-profile-preview-sql-proof.md)**
+- 🐳 **[Hướng dẫn Integration Test với Testcontainers MySQL (`docs/testcontainers-integration-test.md`)](docs/testcontainers-integration-test.md)**
 - 🤝 **[Quy ước làm việc nhóm & Pull Request (`CONTRIBUTING.md`)](CONTRIBUTING.md)**
