@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+  <defs>
+    <filter id="sh" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <!-- Browser frame -->
+  <rect width="1200" height="680" rx="14" fill="#f1f5f9"/>
+  <rect width="1200" height="44" rx="14" fill="#e2e8f0"/>
+  <rect y="30" width="1200" height="14" fill="#e2e8f0"/>
+  <circle cx="24" cy="22" r="6" fill="#ef4444"/>
+  <circle cx="44" cy="22" r="6" fill="#f59e0b"/>
+  <circle cx="64" cy="22" r="6" fill="#22c55e"/>
+  <rect x="110" y="9" width="660" height="26" rx="6" fill="#ffffff"/>
+  <text x="128" y="26" font-size="13" fill="#475569">http://localhost:8080/partner/candidates/10</text>
+  <text x="1175" y="26" font-size="12" fill="#64748b" text-anchor="end">Chi tiết Ứng viên & Gửi yêu cầu phỏng vấn</text>
+  <!-- App Navbar -->
+  <rect y="44" width="1200" height="54" fill="#1e293b"/>
+  <rect x="32" y="57" width="28" height="28" rx="6" fill="#2563eb"/>
+  <text x="46" y="76" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">T</text>
+  <text x="72" y="77" font-size="17" font-weight="700" fill="#ffffff">TalentLink</text>
+  
+  <rect x="860" y="58" width="136" height="28" rx="6" fill="#38bdf8"/><text x="928" y="76" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Yêu cầu PV (2)</text>
+  <rect x="1008" y="58" width="150" height="28" rx="6" fill="#facc15"/><text x="1083" y="76" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Shortlist (3)</text>
+  <!-- Candidate header card -->
+  <rect x="40" y="120" width="1120" height="170" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <circle cx="110" cy="196" r="42" fill="#2563eb"/><text x="110" y="210" font-size="34" font-weight="800" fill="#fff" text-anchor="middle">K</text>
+  <text x="176" y="168" font-size="22" font-weight="800" fill="#0f172a">Nguyễn Minh Khôi</text>
+  <rect x="392" y="148" width="126" height="24" rx="6" fill="#16a34a"/><text x="455" y="164" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Hồ sơ Công khai</text>
+  <text x="176" y="196" font-size="16" font-weight="600" fill="#2563eb">Java Backend Fresher  •  Hà Nội</text>
+  <rect x="176" y="216" width="350" height="32" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="190" y="237" font-size="12" fill="#64748b">🔒 Email: Ẩn để bảo vệ quyền riêng tư ứng viên</text>
+  <rect x="540" y="216" width="380" height="32" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="554" y="237" font-size="12" fill="#64748b">🔒 Số điện thoại: Ẩn để bảo vệ quyền riêng tư ứng viên</text>
+  <!-- Interview Request Form Card -->
+  <rect x="40" y="310" width="1120" height="340" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <text x="68" y="346" font-size="17" font-weight="700" fill="#0f172a">📅 Gửi yêu cầu phỏng vấn tới ứng viên</text>
+  <text x="68" y="368" font-size="13" fill="#64748b">Đề xuất vị trí, hình thức (Online / Offline), thời gian dự kiến (sau hiện tại) và lời nhắn tới ứng viên.</text>
+  <text x="68" y="406" font-size="12" font-weight="600" fill="#334155">Vị trí tuyển dụng phỏng vấn *</text>
+  <rect x="68" y="416" width="420" height="38" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="82" y="440" font-size="13" fill="#0f172a">Java Backend Fresher (Team Core)</text>
+  <text x="510" y="406" font-size="12" font-weight="600" fill="#334155">Hình thức phỏng vấn *</text>
+  <rect x="510" y="416" width="260" height="38" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="524" y="440" font-size="13" fill="#0f172a">Trực tuyến (Online)</text>
+  <text x="792" y="406" font-size="12" font-weight="600" fill="#334155">Thời gian đề xuất (sau hiện tại) *</text>
+  <rect x="792" y="416" width="340" height="38" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="806" y="440" font-size="13" fill="#0f172a">20/12/2026  09:30</text>
+  <text x="68" y="482" font-size="12" font-weight="600" fill="#334155">Ghi chú / Thông tin buổi phỏng vấn</text>
+  <rect x="68" y="492" width="1064" height="74" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="82" y="520" font-size="13" fill="#0f172a">Phỏng vấn kỹ thuật kéo dài 45 phút qua Google Meet, trao đổi Java Core, Spring Boot &amp; dự án TalentLink.</text>
+  <rect x="68" y="586" width="220" height="40" rx="8" fill="#2563eb"/><text x="178" y="611" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">Gửi yêu cầu phỏng vấn</text>
+  <text x="310" y="611" font-size="12" fill="#64748b">Hệ thống tự động chặn gửi trùng khi đã có yêu cầu đang xử lý cho cùng ứng viên.</text>
+
+</svg>

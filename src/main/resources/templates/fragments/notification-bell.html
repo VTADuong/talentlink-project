@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<a th:fragment="bell"
+   th:href="@{/notifications}"
+   class="btn btn-outline-light btn-sm position-relative"
+   title="Thông báo của tôi"
+   aria-label="Thông báo của tôi">
+    <i class="bi bi-bell-fill"></i>
+    <span th:if="${unreadNotificationCount != null and unreadNotificationCount > 0}"
+          class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+          th:text="${unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}">
+        1
+    </span>
+</a>
+</body>
+</html>

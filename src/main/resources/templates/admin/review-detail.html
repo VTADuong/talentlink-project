@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết duyệt Hồ sơ — TalentLink Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/admin/dashboard}">
+            <i class="bi bi-shield-lock-fill text-danger me-2"></i>TalentLink Admin
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <a th:href="@{/admin/reviews}" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại hàng chờ duyệt
+            </a>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="btn btn-outline-danger btn-sm">Đăng xuất</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4 flex-grow-1">
+
+    <!-- Thông báo lỗi validate lý do từ chối -->
+    <div th:if="${rejectError != null}" class="alert alert-danger shadow-sm" role="alert">
+        <i class="bi bi-exclamation-octagon-fill me-2"></i>
+        <span th:text="${rejectError}">Bắt buộc nhập lý do từ chối!</span>
+    </div>
+    <div th:if="${errorMessage != null}" class="alert alert-danger shadow-sm" role="alert">
+        <i class="bi bi-exclamation-octagon-fill me-2"></i>
+        <span th:text="${errorMessage}">Đã xảy ra lỗi!</span>
+    </div>
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: THÔNG TIN HỒ SƠ ĐẦY ĐỦ ĐỂ ADMIN KIỂM DUYỆT -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+                        <img th:if="${preview.avatarUrl != null and !#strings.isEmpty(preview.avatarUrl)}"
+                             th:src="@{${preview.avatarUrl}}"
+                             alt="Avatar ứng viên"
+                             class="rounded-circle border border-3 border-primary-subtle"
+                             style="width: 84px; height: 84px; object-fit: cover;"/>
+                        <div th:if="${preview.avatarUrl == null or #strings.isEmpty(preview.avatarUrl)}"
+                             class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold"
+                             style="width: 84px; height: 84px; font-size: 2rem;"
+                             th:text="${preview.avatarInitial}">S</div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <h4 class="fw-bold text-dark mb-0" th:text="${preview.fullName}">Sinh Viên Demo</h4>
+                                <span class="badge bg-light text-dark border">Hồ sơ #<span th:text="${profile.id}">1</span></span>
+                                <span th:if="${profile.approvalStatus == 'PENDING'}" class="badge bg-warning text-dark">Chờ duyệt</span>
+                                <span th:if="${profile.approvalStatus == 'APPROVED'}" class="badge bg-success">Công khai</span>
+                                <span th:if="${profile.approvalStatus == 'REJECTED'}" class="badge bg-danger">Bị từ chối</span>
+                                <span th:if="${profile.approvalStatus == 'DRAFT'}" class="badge bg-secondary">Riêng tư</span>
+                            </div>
+                            <div class="text-primary fw-semibold mt-1" th:text="${preview.desiredPosition}">Vị trí mong muốn</div>
+                            <div class="small text-muted mt-1" th:if="${profileOwner != null}">
+                                <i class="bi bi-envelope me-1"></i><span th:text="${profileOwner.email}">email</span>
+                                <span th:if="${profileOwner.phone != null and !#strings.isEmpty(profileOwner.phone)}">
+                                    • <i class="bi bi-telephone me-1"></i><span th:text="${profileOwner.phone}">phone</span>
+                                </span>
+                                <span th:if="${preview.desiredLocation != null and !#strings.isEmpty(preview.desiredLocation)}">
+                                    • <i class="bi bi-geo-alt me-1"></i><span th:text="${preview.desiredLocation}">location</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6 class="fw-bold text-dark">Giới thiệu bản thân</h6>
+                    <p class="small text-secondary mb-3" style="white-space: pre-line;"
+                       th:text="${preview.bio != null and !#strings.isEmpty(preview.bio) ? preview.bio : 'Chưa cập nhật.'}">Giới thiệu bản thân</p>
+
+                    <h6 class="fw-bold text-dark mt-4">Học vấn (<span th:text="${#lists.size(preview.educations)}">0</span>)</h6>
+                    <div th:if="${#lists.isEmpty(preview.educations)}" class="small text-muted mb-3">Chưa có học vấn.</div>
+                    <div th:each="edu : ${preview.educations}" class="border-start border-3 border-primary ps-3 mb-2 small">
+                        <div class="fw-bold" th:text="${edu.schoolName}">Trường</div>
+                        <div class="text-secondary">
+                            <span th:text="${edu.major}">Chuyên ngành</span>
+                            <span th:if="${edu.gpa != null}"> • GPA: <strong th:text="${edu.gpa}">3.5</strong>/4.0</span>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-dark mt-4">Kỹ năng theo nhóm (<span th:text="${preview.totalSkillsCount}">0</span>)</h6>
+                    <div th:if="${preview.groupedSkills.isEmpty()}" class="small text-muted mb-3">Chưa có kỹ năng.</div>
+                    <div th:each="entry : ${preview.groupedSkills}" class="mb-2">
+                        <div class="small fw-semibold text-secondary" th:text="${entry.key}">Ngôn ngữ</div>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            <span th:each="sk : ${entry.value}" class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                <span th:text="${sk.skillName}">Java</span> (<span th:text="${sk.proficiencyLevel}">4</span>/5★)
+                            </span>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-dark mt-4">Dự án cá nhân (<span th:text="${#lists.size(preview.projects)}">0</span>)</h6>
+                    <div th:if="${#lists.isEmpty(preview.projects)}" class="small text-muted mb-3">Chưa có dự án.</div>
+                    <div th:each="proj : ${preview.projects}" class="border rounded p-2 mb-2 bg-light-subtle small">
+                        <div class="fw-bold" th:text="${proj.projectName}">Dự án</div>
+                        <div class="text-muted" th:text="${proj.techStack}">Công nghệ sử dụng</div>
+                        <div class="mt-1">
+                            <a th:if="${proj.githubUrl != null and !#strings.isEmpty(proj.githubUrl)}"
+                               th:href="${proj.githubUrl}" target="_blank" rel="noopener noreferrer" class="me-3">GitHub</a>
+                            <a th:if="${proj.demoUrl != null and !#strings.isEmpty(proj.demoUrl)}"
+                               th:href="${proj.demoUrl}" target="_blank" rel="noopener noreferrer">Demo</a>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-dark mt-4">Chứng chỉ &amp; File minh chứng (<span th:text="${#lists.size(preview.certificates)}">0</span>)</h6>
+                    <div th:if="${#lists.isEmpty(preview.certificates)}" class="small text-muted">Chưa có chứng chỉ.</div>
+                    <div th:each="cert : ${preview.certificates}" class="border rounded p-2 mb-2 bg-light-subtle small d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <div class="fw-bold" th:text="${cert.certificateName}">Chứng chỉ</div>
+                            <div class="text-muted" th:text="${cert.issuingOrganization}">Đơn vị cấp</div>
+                        </div>
+                        <a th:if="${cert.storedFileName != null}"
+                           th:href="@{/certificates/{id}/file(id=${cert.id})}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-file-earmark-check me-1"></i>Xem minh chứng
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LỊCH SỬ DUYỆT CỦA HỒ SƠ NÀY -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-clock-history text-primary me-1"></i>Lịch sử duyệt của hồ sơ #<span th:text="${profile.id}">1</span>
+                    </h6>
+                </div>
+                <div class="card-body p-3">
+                    <div th:if="${reviewHistory == null or #lists.isEmpty(reviewHistory)}" class="small text-muted">
+                        Hồ sơ này chưa có lịch sử duyệt trước đó.
+                    </div>
+                    <div th:each="item : ${reviewHistory}" class="border rounded p-2 mb-2 small bg-light-subtle">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                            <div>
+                                <span th:if="${item.decision == 'APPROVED'}" class="badge bg-success me-1">Đã duyệt</span>
+                                <span th:if="${item.decision == 'REJECTED'}" class="badge bg-danger me-1">Từ chối</span>
+                                <strong th:text="${item.reviewerName}">Admin</strong>
+                                (<span class="text-muted" th:text="${item.reviewerEmail}">admin@talentlink.demo</span>)
+                            </div>
+                            <span class="text-muted" th:text="${#temporals.format(item.reviewedAt, 'dd/MM/yyyy HH:mm:ss')}">08/12/2026</span>
+                        </div>
+                        <div class="mt-1 text-dark">
+                            <strong>Lý do / Ghi chú:</strong> <span th:text="${item.reason}">Ghi chú</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: KHUNG QUYẾT ĐỊNH DUYỆT HOẶC TỪ CHỐI (BẮT BUỘC GHI LÝ DO) -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="bi bi-clipboard2-check-fill text-primary me-2"></i>Quyết định kiểm duyệt
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div th:if="${profile.approvalStatus != 'PENDING'}" class="alert alert-secondary small mb-0">
+                        Hồ sơ này hiện không ở trạng thái <strong>Chờ duyệt (PENDING)</strong> nên không thể thực hiện thao tác duyệt/từ chối.
+                    </div>
+
+                    <div th:if="${profile.approvalStatus == 'PENDING'}">
+                        <!-- Form DUYỆT hồ sơ -->
+                        <form th:action="@{/admin/reviews/{id}/approve(id=${profile.id})}" method="post" class="mb-4 pb-4 border-bottom">
+                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <h6 class="fw-bold text-success mb-2">
+                                <i class="bi bi-check-circle-fill me-1"></i>Duyệt hồ sơ (Công khai)
+                            </h6>
+                            <div class="mb-3">
+                                <label for="approveNote" class="form-label small fw-semibold">Ghi chú duyệt (tùy chọn)</label>
+                                <textarea id="approveNote" name="note" rows="2" class="form-control form-control-sm"
+                                          placeholder="VD: Hồ sơ rõ ràng, đạt chuẩn công khai cho Đối tác."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 fw-semibold"
+                                    onclick="return confirm('Xác nhận DUYỆT công khai hồ sơ này cho Đối tác tuyển dụng?');">
+                                <i class="bi bi-check2-circle me-1"></i>Duyệt &amp; Công khai hồ sơ
+                            </button>
+                        </form>
+
+                        <!-- Form TỪ CHỐI hồ sơ (Bắt buộc ghi lý do) -->
+                        <form th:action="@{/admin/reviews/{id}/reject(id=${profile.id})}" method="post" novalidate>
+                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <h6 class="fw-bold text-danger mb-2">
+                                <i class="bi bi-x-octagon-fill me-1"></i>Từ chối hồ sơ
+                            </h6>
+                            <div class="mb-3">
+                                <label for="rejectReason" class="form-label small fw-semibold">
+                                    Lý do từ chối <span class="text-danger">* (Bắt buộc)</span>
+                                </label>
+                                <textarea id="rejectReason" name="reason" rows="4"
+                                          class="form-control form-control-sm"
+                                          th:classappend="${rejectError != null} ? 'is-invalid' : ''"
+                                          th:text="${rejectReasonInput}"
+                                          placeholder="Ghi rõ những điểm sinh viên cần chỉnh sửa/bổ sung (tối thiểu 5 ký tự)..."></textarea>
+                                <div class="invalid-feedback" th:if="${rejectError != null}" th:text="${rejectError}"></div>
+                            </div>
+                            <button type="submit" class="btn btn-danger w-100 fw-semibold">
+                                <i class="bi bi-x-circle me-1"></i>Từ chối &amp; Gửi lý do cho sinh viên
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<footer class="bg-white border-top py-3 text-center text-muted small mt-auto">
+    &copy; 2026 TalentLink • Quản trị duyệt hồ sơ (/admin/reviews)
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

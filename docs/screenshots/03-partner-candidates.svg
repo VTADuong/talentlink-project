@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+  <defs>
+    <filter id="sh" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <!-- Browser frame -->
+  <rect width="1200" height="680" rx="14" fill="#f1f5f9"/>
+  <rect width="1200" height="44" rx="14" fill="#e2e8f0"/>
+  <rect y="30" width="1200" height="14" fill="#e2e8f0"/>
+  <circle cx="24" cy="22" r="6" fill="#ef4444"/>
+  <circle cx="44" cy="22" r="6" fill="#f59e0b"/>
+  <circle cx="64" cy="22" r="6" fill="#22c55e"/>
+  <rect x="110" y="9" width="660" height="26" rx="6" fill="#ffffff"/>
+  <text x="128" y="26" font-size="13" fill="#475569">http://localhost:8080/partner/candidates?keyword=Java&amp;skillIds=1&amp;minLevel=3&amp;sortBy=completeness</text>
+  <text x="1175" y="26" font-size="12" fill="#64748b" text-anchor="end">Tìm kiếm Ứng viên Công khai</text>
+  <!-- App Navbar -->
+  <rect y="44" width="1200" height="54" fill="#1e293b"/>
+  <rect x="32" y="57" width="28" height="28" rx="6" fill="#2563eb"/>
+  <text x="46" y="76" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">T</text>
+  <text x="72" y="77" font-size="17" font-weight="700" fill="#ffffff">TalentLink</text>
+  
+  <text x="210" y="76" font-size="13" fill="#94a3b8">Bảng điều khiển</text>
+  <text x="340" y="76" font-size="13" font-weight="700" fill="#ffffff">Tìm ứng viên</text>
+  <text x="455" y="76" font-size="13" fill="#94a3b8">Shortlist của tôi (3)</text>
+  <text x="610" y="76" font-size="13" fill="#94a3b8">Yêu cầu phỏng vấn (2)</text>
+  <rect x="1010" y="59" width="76" height="24" rx="5" fill="#facc15"/><text x="1048" y="75" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">PARTNER</text>
+  <!-- Left filter sidebar -->
+  <rect x="40" y="124" width="330" height="525" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <text x="64" y="158" font-size="16" font-weight="700" fill="#0f172a">Bộ lọc ứng viên (GET URL)</text>
+  <text x="64" y="190" font-size="12" font-weight="600" fill="#334155">Từ khóa (Họ tên / Vị trí)</text>
+  <rect x="64" y="198" width="282" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="76" y="221" font-size="13" fill="#0f172a">Java</text>
+  <text x="64" y="256" font-size="12" font-weight="600" fill="#334155">Nơi làm việc mong muốn</text>
+  <rect x="64" y="264" width="282" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="76" y="287" font-size="13" fill="#0f172a">Hà Nội</text>
+  <text x="64" y="324" font-size="12" font-weight="600" fill="#334155">Kỹ năng yêu cầu (nhiều lựa chọn)</text>
+  <rect x="64" y="334" width="282" height="118" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="80" y="360" font-size="13" fill="#0f172a">☑ Java (Ngôn ngữ)</text>
+  <text x="80" y="386" font-size="13" fill="#0f172a">☑ Spring Boot (Framework)</text>
+  <text x="80" y="412" font-size="13" fill="#475569">☐ MySQL (CSDL)</text>
+  <text x="80" y="438" font-size="13" fill="#475569">☐ Docker (Công cụ)</text>
+  <text x="64" y="476" font-size="12" font-weight="600" fill="#334155">Mức tối thiểu</text>
+  <rect x="64" y="484" width="282" height="34" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="76" y="506" font-size="13" fill="#0f172a">Từ Mức 3/5 ★ trở lên</text>
+  <text x="64" y="542" font-size="12" font-weight="600" fill="#334155">Sắp xếp theo</text>
+  <rect x="64" y="550" width="282" height="34" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="76" y="572" font-size="13" fill="#0f172a">Mức hoàn thiện cao nhất (%)</text>
+  <rect x="64" y="598" width="282" height="36" rx="6" fill="#2563eb"/><text x="205" y="621" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Áp dụng bộ lọc &amp; Tìm ứng viên</text>
+  <!-- Right candidate cards -->
+  <text x="394" y="148" font-size="14" fill="#475569">Tìm thấy 2 hồ sơ Công khai phù hợp (chỉ hiển thị hồ sơ đã duyệt APPROVED)</text>
+  <!-- Card 1 -->
+  <rect x="394" y="166" width="766" height="225" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <circle cx="446" cy="218" r="28" fill="#2563eb"/><text x="446" y="227" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">K</text>
+  <text x="492" y="208" font-size="17" font-weight="700" fill="#0f172a">Nguyễn Minh Khôi</text>
+  <text x="492" y="230" font-size="13" font-weight="600" fill="#2563eb">Java Backend Fresher</text>
+  <rect x="980" y="192" width="152" height="24" rx="6" fill="#dcfce7"/><text x="1056" y="208" font-size="12" font-weight="700" fill="#15803d" text-anchor="middle">Hoàn thiện: 90%</text>
+  <text x="492" y="254" font-size="12" fill="#64748b">📍 Hà Nội  •  🔒 Email &amp; SĐT được bảo mật</text>
+  <rect x="492" y="272" width="90" height="24" rx="12" fill="#dbeafe"/><text x="537" y="288" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">Java (4/5★)</text>
+  <rect x="590" y="272" width="130" height="24" rx="12" fill="#dbeafe"/><text x="655" y="288" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">Spring Boot (4/5★)</text>
+  <rect x="728" y="272" width="96" height="24" rx="12" fill="#dbeafe"/><text x="776" y="288" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">MySQL (3/5★)</text>
+  <line x1="420" y1="316" x2="1136" y2="316" stroke="#e2e8f0"/>
+  <rect x="420" y="332" width="150" height="28" rx="6" fill="#fef08a"/><text x="495" y="350" font-size="12" font-weight="700" fill="#854d0e" text-anchor="middle">★ Đã lưu Shortlist</text>
+  <text x="586" y="350" font-size="12" fill="#64748b">Ghi chú: Ứng viên Spring Boot rất tiềm năng</text>
+  <rect x="980" y="330" width="156" height="34" rx="6" fill="#2563eb"/><text x="1058" y="352" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Xem chi tiết hồ sơ</text>
+  <!-- Card 2 -->
+  <rect x="394" y="410" width="766" height="225" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <circle cx="446" cy="462" r="28" fill="#0ea5e9"/><text x="446" y="471" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">N</text>
+  <text x="492" y="452" font-size="17" font-weight="700" fill="#0f172a">Lê Hoàng Nam</text>
+  <text x="492" y="474" font-size="13" font-weight="600" fill="#2563eb">Thực tập sinh Java / Microservices</text>
+  <rect x="980" y="436" width="152" height="24" rx="6" fill="#dcfce7"/><text x="1056" y="452" font-size="12" font-weight="700" fill="#15803d" text-anchor="middle">Hoàn thiện: 80%</text>
+  <text x="492" y="498" font-size="12" fill="#64748b">📍 Hà Nội  •  🔒 Email &amp; SĐT được bảo mật</text>
+  <rect x="492" y="516" width="90" height="24" rx="12" fill="#dbeafe"/><text x="537" y="532" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">Java (4/5★)</text>
+  <rect x="590" y="516" width="130" height="24" rx="12" fill="#dbeafe"/><text x="655" y="532" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">Spring Boot (3/5★)</text>
+  <line x1="420" y1="560" x2="1136" y2="560" stroke="#e2e8f0"/>
+  <rect x="420" y="574" width="380" height="34" rx="6" fill="#f8fafc" stroke="#cbd5e1"/><text x="434" y="596" font-size="12" fill="#94a3b8">Nhập ghi chú riêng (tùy chọn)...</text>
+  <rect x="812" y="574" width="154" height="34" rx="6" fill="#fef08a" stroke="#eab308"/><text x="889" y="596" font-size="12" font-weight="700" fill="#854d0e" text-anchor="middle">+ Thêm Shortlist</text>
+  <rect x="980" y="574" width="156" height="34" rx="6" fill="#2563eb"/><text x="1058" y="596" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Xem chi tiết hồ sơ</text>
+
+</svg>
