@@ -103,6 +103,9 @@ public class PartnerCompanyService {
                     company.setCompanySize(COMPANY_SIZES.get(1));
                     company.setAddress("Hà Nội, Việt Nam");
                     company.setDescription("Doanh nghiệp đối tác tuyển dụng trên nền tảng TalentLink.");
+                    company.setApiKey(PartnerApiKeyService.DEMO_PARTNER_EMAIL.equalsIgnoreCase(partner.getEmail())
+                            ? PartnerApiKeyService.DEMO_PARTNER_API_KEY
+                            : PartnerApiKeyService.generateSecureApiKey());
                     company.setCreatedAt(now);
                     company.setUpdatedAt(now);
                     return companyRepository.save(company);

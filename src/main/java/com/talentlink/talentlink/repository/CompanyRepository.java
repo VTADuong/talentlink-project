@@ -12,5 +12,7 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     Optional<Company> findByUserId(Long userId);
 
+    Optional<Company> findByApiKey(String apiKey);
+
     List<Company> findByUserIdIn(Collection<Long> userIds);
 }

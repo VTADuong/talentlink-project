@@ -46,6 +46,9 @@ public class Company {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "api_key", unique = true, length = 80)
+    private String apiKey;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -133,6 +136,14 @@ public class Company {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getApiKey() {
+        return apiKey;
+    }
+
+    public void setApiKey(String apiKey) {
+        this.apiKey = apiKey;
     }
 
     public LocalDateTime getCreatedAt() {

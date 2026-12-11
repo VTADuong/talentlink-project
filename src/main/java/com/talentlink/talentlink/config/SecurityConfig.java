@@ -11,13 +11,19 @@ import com.talentlink.talentlink.repository.ProfileSkillRepository;
 import com.talentlink.talentlink.repository.SkillRepository;
 import com.talentlink.talentlink.repository.UserRepository;
 import com.talentlink.talentlink.service.CustomUserDetailsService;
+import com.talentlink.talentlink.service.PartnerApiKeyService;
+import jakarta.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -25,6 +31,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
  * Cấu hình Spring Security (Task T4E7A9F):
@@ -249,7 +256,49 @@ public class SecurityConfig {
         return s;
     }
 
+    /**
+     * Chuỗi lọc bảo mật Stateless riêng cho REST API Đối tác (/api/**) xác thực bằng header X-API-Key (Task T4E7AC1).
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain apiSecurityFilterChain(
+            HttpSecurity http,
+            ObjectProvider<PartnerApiKeyService> partnerApiKeyServiceProvider) throws Exception {
+        PartnerApiKeyAuthFilter apiKeyFilter =
+                new PartnerApiKeyAuthFilter(partnerApiKeyServiceProvider.getIfAvailable());
+
+        http
+                .securityMatcher("/api/**")
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/**").hasRole("PARTNER")
+                )
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.getWriter().write(
+                                    "{\"status\":401,\"error\":\"Unauthorized\","
+                                            + "\"message\":\"Thiếu hoặc sai header X-API-Key của Đối tác.\"}");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.getWriter().write(
+                                    "{\"status\":403,\"error\":\"Forbidden\","
+                                            + "\"message\":\"Tài khoản không có quyền truy cập REST API Đối tác.\"}");
+                        })
+                );
+
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .userDetailsService(userDetailsService)
@@ -258,7 +307,10 @@ public class SecurityConfig {
 
                 // 2. Phân quyền URL theo đúng yêu cầu
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/login", "/register", "/forgot-password", "/reset-password", "/flash/**", "/error/**", "/avatars/**", "/company-logos/**", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/", "/login", "/register", "/forgot-password", "/reset-password",
+                                "/flash/**", "/error/**", "/avatars/**", "/company-logos/**",
+                                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**",
+                                "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/partner/**").hasRole("PARTNER")
                         .requestMatchers("/me/**").hasRole("STUDENT")
