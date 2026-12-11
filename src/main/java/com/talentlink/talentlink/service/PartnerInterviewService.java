@@ -49,6 +49,7 @@ public class PartnerInterviewService {
     private final CompanyRepository companyRepository;
     private final AvatarService avatarService;
     private final NotificationService notificationService;
+    private final EmailNotificationService emailNotificationService;
 
     public PartnerInterviewService(
             InterviewRequestRepository interviewRequestRepository,
@@ -56,7 +57,18 @@ public class PartnerInterviewService {
             ProfileRepository profileRepository,
             CompanyRepository companyRepository,
             AvatarService avatarService) {
-        this(interviewRequestRepository, userRepository, profileRepository, companyRepository, avatarService, null);
+        this(interviewRequestRepository, userRepository, profileRepository, companyRepository, avatarService, null, null);
+    }
+
+    public PartnerInterviewService(
+            InterviewRequestRepository interviewRequestRepository,
+            UserRepository userRepository,
+            ProfileRepository profileRepository,
+            CompanyRepository companyRepository,
+            AvatarService avatarService,
+            NotificationService notificationService) {
+        this(interviewRequestRepository, userRepository, profileRepository, companyRepository,
+                avatarService, notificationService, null);
     }
 
     @Autowired
@@ -66,13 +78,15 @@ public class PartnerInterviewService {
             ProfileRepository profileRepository,
             CompanyRepository companyRepository,
             AvatarService avatarService,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            EmailNotificationService emailNotificationService) {
         this.interviewRequestRepository = interviewRequestRepository;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.companyRepository = companyRepository;
         this.avatarService = avatarService;
         this.notificationService = notificationService;
+        this.emailNotificationService = emailNotificationService;
     }
 
     /**
@@ -142,6 +156,25 @@ public class PartnerInterviewService {
                     "Đối tác " + companyName + " vừa gửi yêu cầu phỏng vấn cho vị trí ["
                             + request.getPositionTitle() + "]. Bấm để kiểm tra và chuyển cho sinh viên.",
                     "/admin/interviews?status=PENDING");
+        }
+        if (emailNotificationService != null) {
+            List<User> admins = userRepository.findByRoleIgnoreCaseAndLockedFalse("ADMIN");
+            for (User admin : admins) {
+                emailNotificationService.sendInterviewNotificationEmail(
+                        admin.getEmail(),
+                        admin.getFullName(),
+                        "[TalentLink] Yêu cầu phỏng vấn mới từ " + companyName,
+                        "Đã gửi (Chờ điều phối)",
+                        "Yêu cầu phỏng vấn mới cần điều phối",
+                        "Đối tác " + companyName + " vừa gửi yêu cầu phỏng vấn cho vị trí ["
+                                + request.getPositionTitle() + "]. Vui lòng kiểm tra và chuyển tiếp cho sinh viên.",
+                        companyName,
+                        request.getPositionTitle(),
+                        request.getInterviewMode(),
+                        request.getProposedTime(),
+                        request.getNote(),
+                        "/admin/interviews?status=PENDING");
+            }
         }
         return saved;
     }

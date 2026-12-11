@@ -10,6 +10,7 @@ docker compose up --build
 
 Sau khi container `mysql` đạt trạng thái `healthy` và `app` khởi động xong:
 - Truy cập ứng dụng web tại: **`http://localhost:8080/`**
+- Truy cập hộp thư **MailHog Web UI** (xem email OTP quên mật khẩu & thông báo phỏng vấn gửi thật qua SMTP cổng `1025`): **`http://localhost:8025/`**
 - Tài khoản mẫu (mật khẩu chung `123456aA@`): `admin@talentlink.demo`, `partner1@talentlink.demo`, `student01@talentlink.demo`.
 - Dừng ứng dụng (giữ nguyên dữ liệu DB & uploads):
   ```bash

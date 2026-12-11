@@ -49,13 +49,23 @@ public class InterviewWorkflowService {
     private final ProfileRepository profileRepository;
     private final AvatarService avatarService;
     private final NotificationService notificationService;
+    private final EmailNotificationService emailNotificationService;
 
     public InterviewWorkflowService(
             InterviewRequestRepository interviewRequestRepository,
             UserRepository userRepository,
             ProfileRepository profileRepository,
             AvatarService avatarService) {
-        this(interviewRequestRepository, userRepository, profileRepository, avatarService, null);
+        this(interviewRequestRepository, userRepository, profileRepository, avatarService, null, null);
+    }
+
+    public InterviewWorkflowService(
+            InterviewRequestRepository interviewRequestRepository,
+            UserRepository userRepository,
+            ProfileRepository profileRepository,
+            AvatarService avatarService,
+            NotificationService notificationService) {
+        this(interviewRequestRepository, userRepository, profileRepository, avatarService, notificationService, null);
     }
 
     @Autowired
@@ -64,12 +74,14 @@ public class InterviewWorkflowService {
             UserRepository userRepository,
             ProfileRepository profileRepository,
             AvatarService avatarService,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            EmailNotificationService emailNotificationService) {
         this.interviewRequestRepository = interviewRequestRepository;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.avatarService = avatarService;
         this.notificationService = notificationService;
+        this.emailNotificationService = emailNotificationService;
     }
 
     // =========================================================================
@@ -128,15 +140,35 @@ public class InterviewWorkflowService {
         request.setUpdatedAt(now);
         InterviewRequest saved = interviewRequestRepository.save(request);
 
-        if (notificationService != null && request.getProfileId() != null) {
+        if ((notificationService != null || emailNotificationService != null) && request.getProfileId() != null) {
             profileRepository.findById(request.getProfileId()).ifPresent(profile -> {
                 String company = request.getCompanyName() != null ? request.getCompanyName() : "Đối tác tuyển dụng";
-                notificationService.createNotification(
-                        profile.getUserId(),
-                        NotificationType.INTERVIEW_FORWARDED,
-                        "Bạn có lời mời phỏng vấn mới từ " + company,
-                        "Vị trí [" + request.getPositionTitle() + "] — Vui lòng xem chi tiết và xác nhận lịch hẹn hoặc phản hồi.",
-                        "/me/interviews?status=FORWARDED");
+                if (notificationService != null) {
+                    notificationService.createNotification(
+                            profile.getUserId(),
+                            NotificationType.INTERVIEW_FORWARDED,
+                            "Bạn có lời mời phỏng vấn mới từ " + company,
+                            "Vị trí [" + request.getPositionTitle() + "] — Vui lòng xem chi tiết và xác nhận lịch hẹn hoặc phản hồi.",
+                            "/me/interviews?status=FORWARDED");
+                }
+                if (emailNotificationService != null && profile.getUserId() != null) {
+                    userRepository.findById(profile.getUserId()).ifPresent(studentUser ->
+                            emailNotificationService.sendInterviewNotificationEmail(
+                                    studentUser.getEmail(),
+                                    studentUser.getFullName(),
+                                    "[TalentLink] Lời mời phỏng vấn mới từ " + company,
+                                    "Đã chuyển cho sinh viên",
+                                    "Bạn nhận được lời mời phỏng vấn mới",
+                                    "Quản trị viên đã chuyển lời mời phỏng vấn từ " + company
+                                            + " cho vị trí [" + request.getPositionTitle()
+                                            + "]. Vui lòng đăng nhập TalentLink để chấp nhận (chốt lịch hẹn) hoặc phản hồi.",
+                                    company,
+                                    request.getPositionTitle(),
+                                    request.getInterviewMode(),
+                                    request.getProposedTime(),
+                                    request.getAdminNote() != null ? request.getAdminNote() : request.getNote(),
+                                    "/me/interviews?status=FORWARDED"));
+                }
             });
         }
         return saved;
@@ -184,6 +216,45 @@ public class InterviewWorkflowService {
                                 "Lịch phỏng vấn vị trí [" + request.getPositionTitle() + "] đã bị hủy",
                                 "Quản trị viên đã hủy yêu cầu phỏng vấn. Lý do: " + reason,
                                 "/me/interviews"));
+            }
+        }
+        if (emailNotificationService != null) {
+            String company = request.getCompanyName() != null ? request.getCompanyName() : "Đối tác tuyển dụng";
+            if (request.getPartnerUserId() != null) {
+                userRepository.findById(request.getPartnerUserId()).ifPresent(partnerUser ->
+                        emailNotificationService.sendInterviewNotificationEmail(
+                                partnerUser.getEmail(),
+                                partnerUser.getFullName(),
+                                "[TalentLink] Yêu cầu phỏng vấn vị trí [" + request.getPositionTitle() + "] đã bị hủy",
+                                "Đã hủy",
+                                "Yêu cầu phỏng vấn đã bị hủy",
+                                "Quản trị viên đã hủy yêu cầu phỏng vấn cho vị trí [" + request.getPositionTitle() + "].",
+                                company,
+                                request.getPositionTitle(),
+                                request.getInterviewMode(),
+                                request.getScheduledAt() != null ? request.getScheduledAt() : request.getProposedTime(),
+                                reason,
+                                "/partner/interviews?status=CANCELLED"));
+            }
+            if ((currentStatus == InterviewStatus.FORWARDED || currentStatus == InterviewStatus.ACCEPTED)
+                    && request.getProfileId() != null) {
+                profileRepository.findById(request.getProfileId())
+                        .map(Profile::getUserId)
+                        .flatMap(userRepository::findById)
+                        .ifPresent(studentUser ->
+                                emailNotificationService.sendInterviewNotificationEmail(
+                                        studentUser.getEmail(),
+                                        studentUser.getFullName(),
+                                        "[TalentLink] Lịch phỏng vấn vị trí [" + request.getPositionTitle() + "] đã bị hủy",
+                                        "Đã hủy",
+                                        "Lịch phỏng vấn đã bị hủy",
+                                        "Quản trị viên đã hủy yêu cầu phỏng vấn từ " + company + ".",
+                                        company,
+                                        request.getPositionTitle(),
+                                        request.getInterviewMode(),
+                                        request.getScheduledAt() != null ? request.getScheduledAt() : request.getProposedTime(),
+                                        reason,
+                                        "/me/interviews"));
             }
         }
         return saved;
@@ -280,6 +351,27 @@ public class InterviewWorkflowService {
                             + "] và chốt lịch hẹn vào lúc " + scheduleText + ".",
                     "/partner/interviews?status=ACCEPTED");
         }
+        if (emailNotificationService != null && request.getPartnerUserId() != null) {
+            String company = request.getCompanyName() != null ? request.getCompanyName() : "Đối tác tuyển dụng";
+            String scheduleText = request.getScheduledAt() != null
+                    ? request.getScheduledAt().format(SCHEDULE_FMT)
+                    : "";
+            userRepository.findById(request.getPartnerUserId()).ifPresent(partnerUser ->
+                    emailNotificationService.sendInterviewNotificationEmail(
+                            partnerUser.getEmail(),
+                            partnerUser.getFullName(),
+                            "[TalentLink] Ứng viên đã chấp nhận & chốt lịch hẹn phỏng vấn",
+                            "Đã chấp nhận (Chốt lịch hẹn)",
+                            "Lịch hẹn phỏng vấn đã được xác nhận",
+                            "Ứng viên đã chấp nhận lời mời phỏng vấn cho vị trí [" + request.getPositionTitle()
+                                    + "] và chốt lịch hẹn vào lúc " + scheduleText + ".",
+                            company,
+                            request.getPositionTitle(),
+                            request.getInterviewMode(),
+                            request.getScheduledAt(),
+                            request.getStudentResponseNote(),
+                            "/partner/interviews?status=ACCEPTED"));
+        }
         return saved;
     }
 
@@ -323,6 +415,23 @@ public class InterviewWorkflowService {
                     "Ứng viên đã từ chối vị trí [" + request.getPositionTitle()
                             + "]. Lý do: " + declineReason.trim(),
                     "/partner/interviews?status=DECLINED");
+        }
+        if (emailNotificationService != null && request.getPartnerUserId() != null) {
+            String company = request.getCompanyName() != null ? request.getCompanyName() : "Đối tác tuyển dụng";
+            userRepository.findById(request.getPartnerUserId()).ifPresent(partnerUser ->
+                    emailNotificationService.sendInterviewNotificationEmail(
+                            partnerUser.getEmail(),
+                            partnerUser.getFullName(),
+                            "[TalentLink] Ứng viên đã từ chối yêu cầu phỏng vấn",
+                            "Đã từ chối",
+                            "Ứng viên đã từ chối lời mời phỏng vấn",
+                            "Ứng viên đã từ chối yêu cầu phỏng vấn cho vị trí [" + request.getPositionTitle() + "].",
+                            company,
+                            request.getPositionTitle(),
+                            request.getInterviewMode(),
+                            request.getProposedTime(),
+                            declineReason.trim(),
+                            "/partner/interviews?status=DECLINED"));
         }
         return saved;
     }

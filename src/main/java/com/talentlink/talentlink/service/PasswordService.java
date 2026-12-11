@@ -13,14 +13,15 @@ import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Dịch vụ xử lý Đổi mật khẩu và Quên mật khẩu bằng OTP 6 số (Task T4E7AA1):
+ * Dịch vụ xử lý Đổi mật khẩu và Quên mật khẩu bằng OTP 6 số (Task T4E7AA1 & T4E7AC0):
  * - Đổi mật khẩu: Kiểm tra mật khẩu cũ đúng mới cho đổi.
- * - Quên mật khẩu: Sinh mã OTP 6 số lưu DB, hết hạn sau 10 phút, ghi mã ra log (thay cho gửi mail).
+ * - Quên mật khẩu: Sinh mã OTP 6 số lưu DB, hết hạn sau 10 phút, ghi log VÀ gửi email bất đồng bộ qua Spring Mail (MailHog).
  * - Đặt lại mật khẩu: Mã dùng 1 lần, nhập sai quá 5 lần thì hủy mã.
  */
 @Service
@@ -35,14 +36,25 @@ public class PasswordService {
     private final UserRepository userRepository;
     private final PasswordResetOtpRepository otpRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailNotificationService emailNotificationService;
 
     public PasswordService(
             UserRepository userRepository,
             PasswordResetOtpRepository otpRepository,
             PasswordEncoder passwordEncoder) {
+        this(userRepository, otpRepository, passwordEncoder, null);
+    }
+
+    @Autowired
+    public PasswordService(
+            UserRepository userRepository,
+            PasswordResetOtpRepository otpRepository,
+            PasswordEncoder passwordEncoder,
+            EmailNotificationService emailNotificationService) {
         this.userRepository = userRepository;
         this.otpRepository = otpRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailNotificationService = emailNotificationService;
     }
 
     /**
@@ -110,11 +122,20 @@ public class PasswordService {
         otp.setCreatedAt(now);
         otpRepository.save(otp);
 
-        // Ghi mã OTP 6 số ra Log (thay cho gửi mail)
+        // Ghi mã OTP 6 số ra Log & gửi email bất đồng bộ (@Async) tới MailHog qua Spring Mail
         log.info("==================================================================");
         log.info("[QUÊN MẬT KHẨU - OTP] Email: {} | MÃ OTP 6 SỐ: {} | Hết hạn lúc: {} ({} phút)",
                 user.getEmail(), otpCode, expiresAt.format(TIME_FMT), OTP_EXPIRY_MINUTES);
         log.info("==================================================================");
+
+        if (emailNotificationService != null) {
+            emailNotificationService.sendPasswordResetOtpEmail(
+                    user.getEmail(),
+                    user.getFullName(),
+                    otpCode,
+                    expiresAt,
+                    OTP_EXPIRY_MINUTES);
+        }
 
         return Optional.empty();
     }

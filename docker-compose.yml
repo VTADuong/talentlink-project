@@ -31,6 +31,16 @@ services:
     networks:
       - talentlink-net
 
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: talentlink-mailhog
+    restart: unless-stopped
+    ports:
+      - "${MAIL_SMTP_PORT:-1025}:1025"
+      - "${MAIL_UI_PORT:-8025}:8025"
+    networks:
+      - talentlink-net
+
   app:
     build:
       context: .
@@ -40,6 +50,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      mailhog:
+        condition: service_started
     ports:
       - "${SERVER_PORT:-8080}:8080"
     environment:
@@ -53,6 +65,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-talentlink123}
       JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
       FLYWAY_ENABLED: ${FLYWAY_ENABLED:-true}
+      MAIL_HOST: ${MAIL_HOST:-mailhog}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_ENABLED: ${MAIL_ENABLED:-true}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@talentlink.local}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
       CERTIFICATE_UPLOAD_DIR: /app/uploads/certificates
       AVATAR_UPLOAD_DIR: /app/uploads/avatars
       COMPANY_LOGO_UPLOAD_DIR: /app/uploads/company-logos
