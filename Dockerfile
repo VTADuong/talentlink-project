@@ -3,17 +3,16 @@
 # Task T4E7ABF: Đóng gói nhẹ, chạy không quyền root, hỗ trợ font tiếng Việt PDF
 # ==============================================================================
 
-# --- Stage 1: Build executable JAR với Maven Wrapper ---
-FROM eclipse-temurin:17-jdk-jammy AS builder
+# --- Stage 1: Build executable JAR với Maven + JDK 17 ---
+FROM maven:3.9.9-eclipse-temurin-17 AS builder
 
 WORKDIR /workspace
 
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
+COPY pom.xml ./
+RUN mvn -B dependency:go-offline
 
 COPY src/ src/
-RUN ./mvnw -B package -DskipTests
+RUN mvn -B package -DskipTests
 
 # --- Stage 2: Runtime image gọn nhẹ với JRE 17 ---
 FROM eclipse-temurin:17-jre-jammy AS runtime

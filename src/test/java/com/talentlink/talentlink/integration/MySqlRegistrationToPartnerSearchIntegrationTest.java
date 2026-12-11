@@ -126,7 +126,8 @@ class MySqlRegistrationToPartnerSearchIntegrationTest extends AbstractMySqlTestc
                         .with(user("partner1@talentlink.demo").roles("PARTNER"))
                         .param("keyword", studentName))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString(studentName))));
+                .andExpect(content().string(containsString("Không tìm thấy hồ sơ ứng viên công khai phù hợp")))
+                .andExpect(content().string(not(containsString("/partner/candidates/" + profileId))));
 
         mockMvc.perform(get("/partner/candidates/{id}", profileId)
                         .with(user("partner1@talentlink.demo").roles("PARTNER")))
@@ -155,7 +156,8 @@ class MySqlRegistrationToPartnerSearchIntegrationTest extends AbstractMySqlTestc
                         .with(user("partner1@talentlink.demo").roles("PARTNER"))
                         .param("keyword", studentName))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString(studentName))));
+                .andExpect(content().string(containsString("Không tìm thấy hồ sơ ứng viên công khai phù hợp")))
+                .andExpect(content().string(not(containsString("/partner/candidates/" + profileId))));
 
         // 4. QUẢN TRỊ VIÊN DUYỆT HỒ SƠ (POST /admin/reviews/{id}/approve)
         mockMvc.perform(post("/admin/reviews/{id}/approve", profileId)
@@ -204,6 +206,7 @@ class MySqlRegistrationToPartnerSearchIntegrationTest extends AbstractMySqlTestc
                         .param("skillIds", javaSkill.getId().toString(), springSkill.getId().toString())
                         .param("minLevel", "4"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/partner/candidates/" + profileId)))
                 .andExpect(content().string(containsString(studentName)))
                 .andExpect(content().string(containsString("Java Spring Backend Intern")));
 
@@ -262,7 +265,8 @@ class MySqlRegistrationToPartnerSearchIntegrationTest extends AbstractMySqlTestc
                         .with(user("partner1@talentlink.demo").roles("PARTNER"))
                         .param("keyword", studentName))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString(studentName))));
+                .andExpect(content().string(containsString("Không tìm thấy hồ sơ ứng viên công khai phù hợp")))
+                .andExpect(content().string(not(containsString("/partner/candidates/" + profileId))));
 
         mockMvc.perform(get("/partner/candidates/{id}", profileId)
                         .with(user("partner1@talentlink.demo").roles("PARTNER")))
@@ -290,6 +294,7 @@ class MySqlRegistrationToPartnerSearchIntegrationTest extends AbstractMySqlTestc
                         .param("keyword", studentName)
                         .param("location", "Đà Nẵng"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/partner/candidates/" + profileId)))
                 .andExpect(content().string(containsString(studentName)));
     }
 
