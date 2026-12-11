@@ -1,0 +1,70 @@
+# ==============================================================================
+# Docker Compose khởi chạy TalentLink App + MySQL 8.4 chỉ bằng 1 lệnh:
+#   docker compose up --build
+# Dừng và xóa volume dữ liệu:
+#   docker compose down -v
+# ==============================================================================
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: talentlink-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-talentlink_db}
+      MYSQL_USER: ${DB_USERNAME:-talentlink}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-talentlink123}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "${DB_EXTERNAL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - talentlink-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: talentlink-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SERVER_PORT: 8080
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-talentlink_db}
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-talentlink_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_USERNAME:-talentlink}
+      DB_PASSWORD: ${DB_PASSWORD:-talentlink123}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-true}
+      CERTIFICATE_UPLOAD_DIR: /app/uploads/certificates
+      AVATAR_UPLOAD_DIR: /app/uploads/avatars
+      COMPANY_LOGO_UPLOAD_DIR: /app/uploads/company-logos
+    volumes:
+      - app_uploads:/app/uploads
+    networks:
+      - talentlink-net
+
+volumes:
+  mysql_data:
+  app_uploads:
+
+networks:
+  talentlink-net:
+    driver: bridge

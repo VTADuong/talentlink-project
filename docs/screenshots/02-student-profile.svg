@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+  <defs>
+    <filter id="sh" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <!-- Browser frame -->
+  <rect width="1200" height="680" rx="14" fill="#f1f5f9"/>
+  <rect width="1200" height="44" rx="14" fill="#e2e8f0"/>
+  <rect y="30" width="1200" height="14" fill="#e2e8f0"/>
+  <circle cx="24" cy="22" r="6" fill="#ef4444"/>
+  <circle cx="44" cy="22" r="6" fill="#f59e0b"/>
+  <circle cx="64" cy="22" r="6" fill="#22c55e"/>
+  <rect x="110" y="9" width="660" height="26" rx="6" fill="#ffffff"/>
+  <text x="128" y="26" font-size="13" fill="#475569">http://localhost:8080/me/profile</text>
+  <text x="1175" y="26" font-size="12" fill="#64748b" text-anchor="end">Hồ sơ Sinh viên & Mức hoàn thiện</text>
+  <!-- App Navbar -->
+  <rect y="44" width="1200" height="54" fill="#1e293b"/>
+  <rect x="32" y="57" width="28" height="28" rx="6" fill="#2563eb"/>
+  <text x="46" y="76" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">T</text>
+  <text x="72" y="77" font-size="17" font-weight="700" fill="#ffffff">TalentLink</text>
+  
+  <text x="210" y="76" font-size="13" fill="#94a3b8">Bảng điều khiển</text>
+  <text x="345" y="76" font-size="13" font-weight="700" fill="#ffffff">Hồ sơ của tôi</text>
+  <text x="465" y="76" font-size="13" fill="#94a3b8">Xem trước</text>
+  <text x="565" y="76" font-size="13" fill="#94a3b8">Lịch phỏng vấn</text>
+  <rect x="960" y="58" width="34" height="26" rx="6" fill="none" stroke="#94a3b8"/>
+  <text x="977" y="76" font-size="13" fill="#ffffff" text-anchor="middle">🔔</text>
+  <circle cx="994" cy="58" r="9" fill="#ef4444"/><text x="994" y="62" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <rect x="1010" y="59" width="76" height="24" rx="5" fill="#38bdf8"/><text x="1048" y="75" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">STUDENT</text>
+  <!-- Completeness Card -->
+  <rect x="40" y="120" width="1120" height="175" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <text x="68" y="154" font-size="17" font-weight="700" fill="#0f172a">Mức hoàn thiện hồ sơ</text>
+  <text x="1132" y="156" font-size="24" font-weight="800" fill="#16a34a" text-anchor="end">90%</text>
+  <rect x="68" y="170" width="1064" height="16" rx="8" fill="#e2e8f0"/>
+  <rect x="68" y="170" width="958" height="16" rx="8" fill="#0ea5e9"/>
+  <text x="68" y="216" font-size="13" font-weight="600" fill="#334155">Trạng thái duyệt hồ sơ:</text>
+  <rect x="225" y="200" width="165" height="24" rx="6" fill="#16a34a"/>
+  <text x="307" y="216" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">Công khai (APPROVED)</text>
+  <rect x="965" y="198" width="167" height="30" rx="6" fill="#ffffff" stroke="#64748b"/>
+  <text x="1048" y="217" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">Rút về Riêng tư</text>
+  <rect x="68" y="242" width="1064" height="36" rx="8" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="86" y="265" font-size="13" fill="#0369a1">👁️ Lượt Đối tác đã xem hồ sơ của bạn: 12 lượt (4 Đối tác khác nhau — gần nhất: Rikkei Software)</text>
+  <!-- Left col -->
+  <rect x="40" y="315" width="370" height="335" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <circle cx="225" cy="382" r="42" fill="#2563eb"/><text x="225" y="396" font-size="34" font-weight="800" fill="#fff" text-anchor="middle">K</text>
+  <text x="225" y="450" font-size="17" font-weight="700" fill="#0f172a" text-anchor="middle">Nguyễn Minh Khôi</text>
+  <text x="225" y="472" font-size="13" font-weight="600" fill="#2563eb" text-anchor="middle">Java Backend Fresher</text>
+  <text x="225" y="494" font-size="12" fill="#64748b" text-anchor="middle">Hà Nội • student01@talentlink.demo</text>
+  <rect x="68" y="518" width="314" height="32" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="225" y="539" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">Tải ảnh đại diện mới (JPG/PNG ≤ 2MB)</text>
+  <text x="68" y="578" font-size="13" font-weight="700" fill="#0f172a">Kỹ năng nổi bật (4 kỹ năng):</text>
+  <rect x="68" y="592" width="88" height="26" rx="13" fill="#dbeafe"/><text x="112" y="609" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">Java (4/5★)</text>
+  <rect x="164" y="592" width="128" height="26" rx="13" fill="#dbeafe"/><text x="228" y="609" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">Spring Boot (4/5★)</text>
+  <rect x="300" y="592" width="84" height="26" rx="13" fill="#dbeafe"/><text x="342" y="609" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">MySQL (3/5)</text>
+  <!-- Right col -->
+  <rect x="430" y="315" width="730" height="158" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <text x="458" y="348" font-size="16" font-weight="700" fill="#0f172a">Học vấn</text>
+  <rect x="458" y="366" width="674" height="86" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="476" y="392" font-size="14" font-weight="700" fill="#0f172a">Đại học Công Nghệ Hà Nội — Kỹ thuật Phần mềm (Kỹ sư)</text>
+  <text x="476" y="415" font-size="13" fill="#16a34a" font-weight="600">GPA: 3.55 / 4.00  •  09/2022 – 06/2026</text>
+  <text x="476" y="438" font-size="12" fill="#64748b">Đạt học bổng khuyến khích học tập 4 kỳ liên tiếp.</text>
+  <rect x="430" y="492" width="730" height="158" rx="12" fill="#ffffff" filter="url(#sh)"/>
+  <text x="458" y="525" font-size="16" font-weight="700" fill="#0f172a">Dự án cá nhân (2/20)</text>
+  <rect x="458" y="542" width="674" height="88" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="476" y="568" font-size="14" font-weight="700" fill="#0f172a">TalentLink Recruitment Portal  •  Backend Developer</text>
+  <text x="476" y="590" font-size="12" fill="#475569">Công nghệ: Java 17, Spring Boot, Spring Security, MySQL, Flyway, Bootstrap 5</text>
+  <text x="476" y="614" font-size="12" font-weight="600" fill="#2563eb">GitHub: https://github.com/VTADuong/talentlink-project</text>
+
+</svg>
