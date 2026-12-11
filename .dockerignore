@@ -1,0 +1,13 @@
+.git/
+.github/
+.idea/
+.vscode/
+.DS_Store
+.env
+.env.*
+target/
+uploads/
+docs/
+*.log
+*.iml
+HELP.md
