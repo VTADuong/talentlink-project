@@ -1,0 +1,77 @@
+name: TalentLink CI (Build, Test & Docker Compose)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: talentlink-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (Java 17 + Maven + Testcontainers)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài đặt JDK 17 (Temurin) & Maven Cache
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Cấp quyền thực thi cho Maven Wrapper
+        run: chmod +x mvnw
+
+      - name: Chạy toàn bộ bộ kiểm thử (Unit + MockMvc + Testcontainers MySQL)
+        run: ./mvnw -B test
+
+      - name: Đóng gói file JAR Spring Boot
+        run: ./mvnw -B package -DskipTests
+
+      - name: Lưu báo cáo kết quả kiểm thử (Surefire Reports)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-test-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  docker-compose-smoke:
+    name: Docker Compose Build & Smoke Test (App + MySQL)
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Kiểm tra cú pháp docker-compose.yml
+        run: docker compose config -q
+
+      - name: Khởi chạy App + MySQL bằng Docker Compose
+        run: docker compose up -d --build
+
+      - name: Kiểm tra ứng dụng phản hồi HTTP 200 tại /login
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/login >/dev/null 2>&1; then
+              echo "TalentLink App + MySQL đã sẵn sàng sau $((i * 3))s!"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Hết thời gian chờ ứng dụng khởi động. Log container:"
+          docker compose logs --tail=120
+          exit 1
+
+      - name: Dọn dẹp container & volume sau kiểm thử
+        if: always()
+        run: docker compose down -v
