@@ -161,4 +161,5 @@ docker compose down -v
 - 📊 **[Công thức tính % hoàn thiện hồ sơ (`docs/profile-completeness-formula.md`)](docs/profile-completeness-formula.md)**
 - ⚡ **[Chứng minh truy vấn gộp 1 SQL không N+1 (`docs/t4e7aac-profile-preview-sql-proof.md`)](docs/t4e7aac-profile-preview-sql-proof.md)**
 - 🐳 **[Hướng dẫn Integration Test với Testcontainers MySQL (`docs/testcontainers-integration-test.md`)](docs/testcontainers-integration-test.md)**
+- 🚀 **[Hướng dẫn Docker Compose & GitHub Actions CI (`docs/docker-and-ci.md`)](docs/docker-and-ci.md)**
 - 🤝 **[Quy ước làm việc nhóm & Pull Request (`CONTRIBUTING.md`)](CONTRIBUTING.md)**
